@@ -24,7 +24,7 @@
 \usepackage{csquotes}
 \usepackage[backend=biber,style=apa,sorting=nyt]{biblatex}
 \addbibresource{references.bib}
-\graphicspath{{figuras/eda/}{figuras/nb02/}}
+\graphicspath{{figuras/eda/}{figuras/nb02/}{figuras/nb03/}}
 % Column names such as revenue\_usd\_m may break after an underscore.
 \let\UnderscoreOriginal\_
 \renewcommand{\_}{\UnderscoreOriginal\allowbreak}
@@ -174,7 +174,7 @@ Modelo AutoML: AutoGluon-TimeSeries \parencite{shchur2023autogluon}, con los mod
 
 Este enfoque automatizado permite seleccionar y optimizar automáticamente el mejor modelo para las series temporales, combinando múltiples métodos (ARIMA, ETS, modelos de \textit{boosting} y redes neuronales). Es especialmente útil para organizaciones que buscan eficiencia en la implementación sin necesidad de un profundo conocimiento técnico. Se eligió AutoGluon-TimeSeries en lugar del módulo de series temporales de PyCaret, previsto inicialmente, porque PyCaret ajusta un modelo por serie y no puede entrenar un modelo conjunto sobre las 60 empresas del panel.
 
-A estos tres enfoques se suman un modelo de aprendizaje automático sobre atributos (regresión lineal regularizada y LightGBM, \parencite{ke2017lightgbm}), que aprovecha la información de todas las empresas a la vez, y un ensamble final que combina los pronósticos de los modelos anteriores \parencite{monteromanso2020fforma, makridakis2020m4}. Todos se comparan con cuatro pronósticos de referencia (ingenuo, ingenuo estacional, ingenuo estacional con crecimiento y deriva): un modelo solo aporta valor si supera al mejor de ellos, y el ingenuo estacional se informa siempre. Se evalúan también modelos fundacionales, que pronostican sin entrenarse con estos datos: TabPFN-TS, Chronos-2 y TimesFM, y el modelo tabular TabICLv2 (Sección~\ref{sec:fundacionales}). Como línea opcional, si el tiempo lo permite, se evaluarán redes neuronales más recientes (NHITS, TFT).
+A estos tres enfoques se suman un modelo de aprendizaje automático sobre atributos (regresión lineal regularizada y LightGBM, \parencite{ke2017lightgbm}), que aprovecha la información de todas las empresas a la vez, y un ensamble final que combina los pronósticos de los modelos anteriores \parencite{monteromanso2020fforma, makridakis2020m4}. Todos se comparan con cuatro pronósticos de referencia (Naive, Seasonal naive, Seasonal naive with growth y Drift): un modelo solo aporta valor si supera al mejor de ellos, y el Seasonal naive se informa siempre. Se evalúan también modelos fundacionales, que pronostican sin entrenarse con estos datos: TabPFN-TS, Chronos-2 y TimesFM, y el modelo tabular TabICLv2 (Sección~\ref{sec:fundacionales}). Como línea opcional, si el tiempo lo permite, se evaluarán redes neuronales más recientes (NHITS, TFT).
 
 Métricas de medición unificada:
 
@@ -190,7 +190,7 @@ Estas métricas se seleccionaron por su capacidad de cubrir diferentes aspectos 
 
 RMSE y MAE: Evalúan la precisión en términos absolutos; el RMSE penaliza más los errores grandes.
 
-MASE: Divide el error absoluto por el del pronóstico ingenuo estacional de la misma empresa, de modo que no depende de su tamaño y permite comparar empresas y sectores \parencite{hyndman2006another}. Un valor menor que 1 indica que el modelo supera a esa referencia.
+MASE: Divide el error absoluto por el del pronóstico Seasonal naive de la misma empresa, de modo que no depende de su tamaño y permite comparar empresas y sectores \parencite{hyndman2006another}. Un valor menor que 1 indica que el modelo supera a esa referencia.
 
 MAPE: Evalúa la precisión relativa al tamaño de los datos. Solo se calcula para los ingresos: el resultado operativo, el EBITDA y el flujo de caja libre pueden ser nulos o negativos, y cerca de cero el error porcentual pierde sentido \parencite{hyndman2006another}.
 
@@ -517,10 +517,16 @@ Para expandir su uso a nivel internacional, se pueden implementar:
 Cumplimiento Normativo Internacional: Asegurar que la solución cumpla con regulaciones como IFRS, GDPR y normativas específicas de cada país.\textbackslash{}\textbackslash{}
 
 \section{Contribuciones principales}
+\label{sec:contribuciones}
 A partir del plan de trabajo, las contribuciones previstas se concentran en la integración de fuentes financieras heterogéneas, la automatización de la preparación de datos, la comparación de enfoques de pronóstico y una interfaz de consulta que facilite la interpretación de resultados. Estas contribuciones deberán contrastarse y actualizarse con los resultados empíricos obtenidos durante la implementación final.
+
+Al implementar los modelos estadísticos (Sección~\ref{sec:met-nb03}), el trabajo encontró dos defectos de StatsForecast 2.1.1. El primero hace que el AutoARIMA falle, en lugar de descartar el candidato, cuando un modelo necesita más trimestres de los que tiene la serie, lo que ocurre con ventanas de 12 trimestres. No estaba informado, y esta tesis lo informó a los desarrolladores de la biblioteca \parencite{heis2026issue1371}; la corrección la propuso otro colaborador y está en revisión \parencite{beehtrix2026pr1372}. El segundo hace que la estimación por defecto del ARIMA (CSS-ML) no rechace nunca un punto de partida no estacionario. Ya estaba corregido en la rama principal de la biblioteca, por otro colaborador \parencite{morales2026pr1212}: el aporte de esta tesis se limita a identificar su causa en estos datos, medir su efecto y evitarlo con la estimación por máxima verosimilitud. Al 8 de diciembre de 2026 ninguna de las dos correcciones forma parte de una versión publicada, por lo que NB03 aplica los desvíos descritos en la Sección~\ref{sec:met-nb03}.
 
 \section{Trabajos presentados vinculados con el trabajo final}
 % Completar únicamente si existen publicaciones, ponencias o trabajos presentados vinculados con esta tesis.
+\begin{itemize}
+  \item Informe de defecto en StatsForecast, \textit{issue} \#1371 del repositorio Nixtla/statsforecast, presentado el 3 de diciembre de 2026 \parencite{heis2026issue1371}. Documenta que el AutoARIMA de las versiones 2.1.0 y 2.1.1 falla con series cortas en lugar de descartar el candidato que no puede ajustar (Sección~\ref{sec:contribuciones}). Al 8 de diciembre de 2026 sigue abierto, y la corrección propuesta por otro colaborador \parencite{beehtrix2026pr1372} está en revisión.
+\end{itemize}
 
 \section{Estructura general del trabajo final}
 El trabajo se organiza en una introducción que presenta el problema, los objetivos y la solución propuesta; capítulos de desarrollo dedicados a la metodología, a los experimentos y sus resultados, y a las consideraciones éticas y sociales; un capítulo de trabajos relacionados; y, finalmente, los capítulos de conclusión y trabajos futuros.
@@ -544,7 +550,7 @@ Notebook & Contenido \\
 NB00 & Ingesta y consolidación del dataset \\
 NB01 & Análisis exploratorio y Feature Engineering \\
 NB02 & Arnés de evaluación: validación temporal (\textit{backtest}) y de empresa nueva, pronósticos de referencia, métricas, intervalos de predicción conformales y prueba de significancia \\
-NB03 & Modelos estadísticos (ARIMA/SARIMA, SARIMAX con variables macroeconómicas, ETS; StatsForecast) \\
+NB03 & Modelos estadísticos (ETS, Theta, AutoARIMA y SARIMAX con variables macroeconómicas; StatsForecast) \\
 NB04 & Aprendizaje automático sobre atributos (regresión lineal regularizada y LightGBM) \\
 NB05 & Redes neuronales (LSTM; opcionalmente NHITS y TFT) \\
 NB06 & Modelos fundacionales, ejecutados localmente (TabPFN-TS, Chronos-2, TimesFM y el modelo tabular TabICLv2) \\
@@ -556,7 +562,7 @@ NB10 & Preguntas y respuestas con IA generativa sobre los pronósticos \\
 \end{tabular}
 \end{table}
 
-NB00, NB01 y NB02 tienen un criterio de salida explícito, verificado con aserciones dentro del propio notebook; no se avanza a la etapa siguiente mientras no se cumpla.
+NB00, NB01 y NB02 tienen un criterio de salida explícito, verificado con aserciones dentro del propio notebook; no se avanza a la etapa siguiente mientras no se cumpla. El de NB03 compara un modelo con una referencia, y admite en su lugar una razón documentada de por qué no la supera (Sección~\ref{sec:met-nb03}).
 
 Este capítulo describe los métodos de las etapas ya ejecutadas, NB00 a NB02; sus resultados se presentan en el Capítulo~\ref{cap:resultados}. Las etapas siguientes se incorporarán con la misma estructura: método en este capítulo y resultados en el siguiente.
 
@@ -749,7 +755,7 @@ Dos variables con $|\rho| > 0{,}85$ se consideran redundantes: ordenan las obser
 \subsection{Comparación de transformaciones del objetivo (NB01b)}
 \label{sec:met-transformaciones}
 
-Los modelos de pronóstico de esta tesis (ARIMA/SARIMA, regresión lineal, LightGBM, LSTM, AutoGluon-TimeSeries y el ensamble final) no predicen directamente el valor de una variable financiera. Predicen un cambio transformado y después invierten la transformación para recuperar el valor. Para los ingresos usan una diferencia logarítmica. Para el resultado operativo, el EBITDA y el flujo de caja libre usan el cambio interanual dividido por los ingresos de los últimos cuatro trimestres, $y_{t,h} = \dfrac{x_{t+h} - x_{t+h-4}}{\sum_{k=0}^{3} \mathit{ingresos}_{t-k}}$, donde $t$ es el último trimestre conocido, $h$ el horizonte del pronóstico y $x$ la variable de interés. Esta decisión condiciona todo lo que sigue, porque define qué datos reciben los modelos.
+Los modelos de aprendizaje automático de esta tesis (regresión lineal, LightGBM, LSTM, AutoGluon-TimeSeries y el ensamble final) no predicen directamente el valor de una variable financiera. Predicen un cambio transformado y después invierten la transformación para recuperar el valor. Para los ingresos usan una diferencia logarítmica. Para el resultado operativo, el EBITDA y el flujo de caja libre usan el cambio interanual dividido por los ingresos de los últimos cuatro trimestres, $y_{t,h} = \dfrac{x_{t+h} - x_{t+h-4}}{\sum_{k=0}^{3} \mathit{ingresos}_{t-k}}$, donde $t$ es el último trimestre conocido, $h$ el horizonte del pronóstico y $x$ la variable de interés. Esta decisión condiciona todo lo que sigue, porque define qué datos reciben los modelos.
 
 La transformación de cada variable objetivo (Sección~\ref{sec:fe}) se pone a prueba en un notebook propio, NB01b. Las candidatas dependen del signo de la variable. Para los ingresos, positivos en todos los trimestres, se comparan la serie sin transformar, el logaritmo, la raíz cuadrada y la transformación de Box--Cox \parencite{box1964transformations}, con el $\lambda$ de máxima verosimilitud de cada empresa y con el de su sector, que es la mediana de los $\lambda$ de sus empresas. Para el resultado operativo, el EBITDA y el flujo de caja libre, que pueden ser nulos o negativos, el logaritmo, la raíz y Box--Cox no están definidos. Por eso se comparan la serie sin transformar, la variable escalada por los ingresos de los últimos cuatro trimestres, el seno hiperbólico inverso \parencite{burbidge1988alternative} y la transformación de Yeo--Johnson \parencite{yeo2000new}, también con el $\lambda$ de cada empresa y con el de su sector. Las dos últimas se aplican a la variable dividida por la mediana de su valor absoluto, para que no dependan de la unidad monetaria. La base de la comparación es la transformación que ya usan los modelos: el logaritmo para los ingresos y el escalado por ingresos para las otras tres. Cada serie se prepara igual que en los diagnósticos de NB01, con un mínimo de 16 trimestres. Cada candidata se evalúa con dos criterios.
 
@@ -770,7 +776,7 @@ Feature Engineering forma parte de una etapa posterior al análisis exploratorio
 
 \paragraph{Unidad de observación.} Cada fila es un par (empresa, trimestre de origen). El origen es el último trimestre conocido y el objetivo es el valor $h$ trimestres después, con $h = 1, \dots, 4$. El resultado es un \emph{dataset de modelado} por variable objetivo y horizonte (16 en total), con los atributos y el objetivo de cada origen: es la entrada de los modelos.
 
-\paragraph{Variables objetivo.} Se pronostican cuatro variables por empresa y trimestre: ingresos, resultado operativo, EBITDA y flujo de caja libre. El modelo no aprende su nivel, sino un cambio transformado que luego se invierte de forma exacta. Para los ingresos, que nunca son nulos ni negativos, se evalúan tres variantes logarítmicas: la diferencia logarítmica trimestral, la diferencia logarítmica interanual y el residuo frente al pronóstico estacional ingenuo, que resta al crecimiento interanual del trimestre a pronosticar el crecimiento interanual del origen. Esta última es la variante por defecto, porque obliga al modelo a aprender solo lo que la estacionalidad y la tendencia reciente no explican. Las otras tres variables pueden ser negativas, y el logaritmo no está definido para ellas. Por eso se usa su cambio interanual dividido por los ingresos de los últimos cuatro trimestres:
+\paragraph{Variables objetivo.} Se pronostican cuatro variables por empresa y trimestre: ingresos, resultado operativo, EBITDA y flujo de caja libre. El modelo no aprende su nivel, sino un cambio transformado que luego se invierte de forma exacta. Para los ingresos, que nunca son nulos ni negativos, se evalúan tres variantes logarítmicas: la diferencia logarítmica trimestral, la diferencia logarítmica interanual y el residuo frente al pronóstico Seasonal naive, que resta al crecimiento interanual del trimestre a pronosticar el crecimiento interanual del origen. Esta última es la variante por defecto, porque obliga al modelo a aprender solo lo que la estacionalidad y la tendencia reciente no explican. Las otras tres variables pueden ser negativas, y el logaritmo no está definido para ellas. Por eso se usa su cambio interanual dividido por los ingresos de los últimos cuatro trimestres:
 \[
 y_{t,h} = \frac{x_{t+h} - x_{t+h-4}}{\sum_{k=0}^{3} \mathit{ingresos}_{t-k}},
 \]
@@ -811,11 +817,11 @@ NB02 fija cómo se evalúa todo modelo del trabajo. Un modelo solo aporta sus pr
 
 \paragraph{Escala del error.} Todos los errores se comparan en una escala por variable, la misma para todo modelo y toda variante del objetivo: el logaritmo del nivel para los ingresos, de modo que un error de 0{,}05 equivale aproximadamente a un 5\,\%, y, para el resultado operativo, el EBITDA y el flujo de caja libre, el error en niveles dividido por los ingresos de los últimos cuatro trimestres al origen. Un modelo entrenado sobre cualquier variante del objetivo se convierte primero a niveles y luego a esta escala.
 
-\paragraph{Pronósticos de referencia.} El arnés ofrece cuatro: el ingenuo (el último trimestre conocido), el ingenuo estacional (el mismo trimestre del año anterior), el ingenuo estacional con crecimiento (ese trimestre multiplicado por el crecimiento interanual más reciente) y la deriva (la tendencia media desde el primer trimestre disponible). La \emph{referencia a superar} en cada variable y horizonte es la de menor MAE en el Protocolo A, y el ingenuo estacional se informa siempre. Elegir entre cuatro referencias sobre las mismas filas de prueba favorece a la referencia: los modelos solo pueden parecer peores, nunca mejores.
+\paragraph{Pronósticos de referencia.} El arnés ofrece cuatro: el Naive (el último trimestre conocido), el Seasonal naive (SNaive: el mismo trimestre del año anterior), el Seasonal naive with growth (SNaive-G: ese trimestre multiplicado por el crecimiento interanual más reciente) y el Drift (la tendencia media desde el primer trimestre disponible). La \emph{referencia a superar} en cada variable y horizonte es la de menor MAE en el Protocolo A, y el Seasonal naive se informa siempre. Elegir entre cuatro referencias sobre las mismas filas de prueba favorece a la referencia: los modelos solo pueden parecer peores, nunca mejores.
 
-\paragraph{Métricas.} El MASE sigue la definición de \textcite{hyndman2006another}: el error de pronóstico se divide por el error absoluto medio, dentro de la muestra, del pronóstico ingenuo estacional con período 4, calculado por empresa sobre los trimestres de entrenamiento de cada origen. Se calcula en el propio arnés y no con bibliotecas como sktime, que operan sobre una única serie: aquí cada una de las 60 empresas tiene su propia escala en cada uno de los 16 orígenes, y para los objetivos con signo la escala depende de los ingresos de los últimos cuatro trimestres en cada origen. El $R^2$ se informa solo fuera de la muestra, frente a la referencia a superar \parencite{campbell2008predicting}: el $R^2$ habitual, que compara con la media, alcanza 0{,}98 en los ingresos para un pronóstico ingenuo estacional, porque mide la diferencia de tamaño entre empresas y no la calidad del pronóstico. Un divisor nulo deja la métrica indefinida, nunca infinita.
+\paragraph{Métricas.} El MASE sigue la definición de \textcite{hyndman2006another}: el error de pronóstico se divide por el error absoluto medio, dentro de la muestra, del pronóstico Seasonal naive con período 4, calculado por empresa sobre los trimestres de entrenamiento de cada origen. Se calcula en el propio arnés y no con bibliotecas como sktime, que operan sobre una única serie: aquí cada una de las 60 empresas tiene su propia escala en cada uno de los 16 orígenes, y para los objetivos con signo la escala depende de los ingresos de los últimos cuatro trimestres en cada origen. El $R^2$ se informa solo fuera de la muestra, frente a la referencia a superar \parencite{campbell2008predicting}: el $R^2$ habitual, que compara con la media, alcanza 0{,}98 en los ingresos para un pronóstico Seasonal naive, porque mide la diferencia de tamaño entre empresas y no la calidad del pronóstico. Un divisor nulo deja la métrica indefinida, nunca infinita.
 
-\paragraph{Sin conjunto de validación.} Los modelos sin hiperparámetros (los pronósticos de referencia, ARIMA y la regresión lineal) se entrenan con todas las filas disponibles en cada origen, sin conjunto de validación: no tienen nada que seleccionar, y el diseño de origen móvil ya mantiene fuera de la muestra los trimestres de prueba \parencite{hyndman2021fpp,tashman2000outofsample}. En una serie temporal, la validación debe estar formada por los trimestres de entrenamiento más recientes, de modo que reservarla retiraría justamente las observaciones más cercanas al pronóstico: en el primer origen de prueba (2022-Q2), una validación de cuatro trimestres ocultaría al modelo el alza inflacionaria de 2021--22, el régimen que está por pronosticar. Los modelos que sí se ajustan (LightGBM, LSTM) eligen su configuración sobre los últimos trimestres de entrenamiento y luego se reentrenan con todas las filas de entrenamiento, de manera que los datos de validación informan la elección sin perderse para el modelo final.
+\paragraph{Sin conjunto de validación.} Los modelos sin hiperparámetros que elegir con datos de validación (los pronósticos de referencia, la regresión lineal y los modelos estadísticos de NB03, que eligen su especificación dentro de la muestra por el AICc) se entrenan con todas las filas disponibles en cada origen, sin conjunto de validación: no tienen nada que seleccionar fuera de la muestra, y el diseño de origen móvil ya mantiene fuera de la muestra los trimestres de prueba \parencite{hyndman2021fpp,tashman2000outofsample}. En una serie temporal, la validación debe estar formada por los trimestres de entrenamiento más recientes, de modo que reservarla retiraría justamente las observaciones más cercanas al pronóstico: en el primer origen de prueba (2022-Q2), una validación de cuatro trimestres ocultaría al modelo el alza inflacionaria de 2021--22, el régimen que está por pronosticar. Los modelos que sí se ajustan (LightGBM, LSTM) eligen su configuración sobre los últimos trimestres de entrenamiento y luego se reentrenan con todas las filas de entrenamiento, de manera que los datos de validación informan la elección sin perderse para el modelo final.
 
 \paragraph{Intervalos de predicción.} Se calibran por predicción conforme a los niveles de 80, 90 y 95\,\% \parencite{vovk2005algorithmic}. En el Protocolo A, cada error se divide por la escala del MASE de su empresa, de modo que el ancho del intervalo sigue la volatilidad de cada empresa (predicción conforme ponderada localmente, \parencite{lei2018distribution}): sin esa normalización, un único ancho serviría a las 60 empresas, cuyo error de referencia en $h = 1$ difiere entre 4,7 y 6,1 veces entre los percentiles 10 y 90. La calibración usa solo errores cuya fecha objetivo es igual o anterior al origen, de los últimos 12 orígenes, y la cobertura se corrige de forma adaptativa \parencite{gibbs2021aci}, con paso 0{,}2. En el Protocolo B, el intervalo se centra en la predicción del modelo entrenado sin la empresa, y su ancho se calibra con los errores de las demás empresas excluidas, bajo la misma regla temporal: el \textit{jackknife} \parencite{barber2021jackknife}. Se descartó el \textit{jackknife+} porque centra el intervalo en modelos que sí vieron a la empresa evaluada, y un \textit{bootstrap} porque añade ajustes sin aportar garantía de cobertura; el \textit{bootstrap} se reserva para el intervalo de confianza de la media y para el conjunto de confianza de modelos. Como el \textit{jackknife} no garantiza la cobertura en el peor caso, la cobertura se mide por nivel, sector e historia disponible. La escala propia de una empresa nueva descansa en uno a cuatro errores cuando $H = 8$, por lo que se combina con la mediana de sus pares del sector mediante ponderación de credibilidad \parencite{buhlmann2005credibility}: los pares cuentan como ocho errores, un valor fijado antes de medir su efecto. No se usa MAPIE \parencite{taquet2022mapie}: sus regresores reajustan un estimador de scikit-learn sobre sus propias particiones y toman los residuos en el espacio del objetivo, mientras que los errores del arnés provienen de sus propios reajustes en cada origen y existen solo en la escala común; el arnés calcula por sí mismo el cuantil conforme y la corrección adaptativa.
 
@@ -823,11 +829,38 @@ NB02 fija cómo se evalúa todo modelo del trabajo. Un modelo solo aporta sus pr
 
 \paragraph{Reproducibilidad y controles.} Cada registro de resultado guarda la versión del arnés, el identificador del congelamiento de datos y el \textit{commit} de git, y la evaluación completa se ejecuta dos veces: ambas deben producir exactamente los mismos registros. En cada evaluación, y no solo en las pruebas automatizadas, el arnés verifica que ninguna fila de entrenamiento tenga su objetivo después del origen, que ninguna empresa excluida aparezca en su propio entrenamiento y que ningún error de calibración provenga de un trimestre posterior al origen. La ejecución se detiene, además, si el código cargado en memoria no coincide con el del disco, para que el \textit{commit} registrado sea el que produjo los resultados.
 
+\section{Modelos estadísticos (NB03)}
+\label{sec:met-nb03}
+
+NB03 evalúa los primeros modelos que deben superar a los pronósticos de referencia: el suavizado exponencial (ETS), el método Theta, el AutoARIMA y un SARIMAX con variables macroeconómicas, todos de StatsForecast 2.1.1 \parencite{garza2022statsforecast}. Los evalúa el arnés de la Sección~\ref{sec:arnes} sin modificaciones (versión \texttt{nb02-v1.1.0}): cada modelo aporta un pronóstico puntual por fila de prueba, y el arnés calcula los errores, las métricas, los intervalos y la prueba de significancia igual que para las referencias. El criterio de salida es que el SARIMAX supere al Seasonal naive en el Protocolo A con $h = 1$, o una razón documentada de por qué no lo hace.
+
+\paragraph{Un modelo por empresa.} Los cuatro son modelos locales: cada ajuste usa la serie de una sola empresa y nunca trimestres de otras. A diferencia de los modelos de aprendizaje automático, no reciben el cambio transformado de la Sección~\ref{sec:fe}, sino la serie misma, y la diferencian ellos mismos cuando lo necesitan. Los ingresos se ajustan en logaritmo, la escala en la que se mide su error, y el pronóstico se convierte después a nivel. El resultado operativo, el EBITDA y el flujo de caja libre se ajustan en niveles: tienen trimestres nulos o negativos (203, 95 y 678, respectivamente, entre las 60 empresas; el flujo de caja libre de Duke Energy lo es en 58 de sus 81 trimestres), lo que excluye el logaritmo y las componentes multiplicativas de error, tendencia y estacionalidad. El período estacional es 4 en todos los modelos. Un ajuste usa solo los trimestres anteriores a su origen y, en el Protocolo B, solo los últimos $H$ de ellos.
+
+\paragraph{Huecos.} Siete empresas tienen entre uno y tres trimestres sin reportar dentro de una serie (Best Buy, Tesla, Ford solo en el EBITDA, Bristol-Myers Squibb, Abbott, Honeywell y Occidental), y ARIMA y ETS necesitan una serie sin huecos. Esos trimestres se completan por interpolación lineal en la escala de ajuste, solo para ajustar: nunca se evalúan ni se convierten en filas de prueba. La alternativa era ajustar solo los trimestres posteriores al último hueco, pero los huecos de Honeywell (2025-Q3) y Occidental (2025-Q4) caen dentro del período de prueba, y les dejaría tres y dos trimestres en los últimos orígenes; Abbott perdería 26. La recta ignora la estacionalidad, de modo que un trimestre completado queda entre sus vecinos y no sobre el patrón estacional; como en todas las series salvo dos se completa un solo trimestre, el efecto sobre los coeficientes es pequeño.
+
+\paragraph{Los modelos.} El ETS elige el tipo de error, de tendencia y de estacionalidad por el criterio de información de Akaike corregido (AICc) \parencite{hyndman2002state}, con solo componentes aditivas en las variables con signo. El método Theta combina la tendencia lineal de largo plazo de la serie con un suavizado exponencial \parencite{assimakopoulos2000theta}, y StatsForecast elige automáticamente entre sus variantes, incluidas las optimizadas de \textcite{fiorucci2016models}. El AutoARIMA elige el modelo $(p,d,q)(P,D,Q)_4$ con el algoritmo escalonado de \textcite{hyndman2008automatic}, también por el AICc. Los tres repiten su búsqueda en cada origen.
+
+\paragraph{Pronóstico iterado.} Cada uno de los tres pronostica los horizontes 1 a 4 a partir de un único ajuste por origen, iterando hacia adelante la ecuación del modelo. Así se definen estos modelos, y se apartan con ello de la estrategia directa, un modelo por horizonte, que siguen los modelos de aprendizaje automático sobre atributos \parencite{bentaieb2012multistep}: un ETS directo no tiene una forma estándar. En modelos autorregresivos sobre series macroeconómicas, los pronósticos iterados suelen ser más precisos que los directos, salvo cuando el modelo está mal especificado \parencite{marcellino2006comparison}. Si el error de un modelo iterado crece con $h$ más rápido que el de las referencias, se trata de ese caso, y se informa con los resultados.
+
+\paragraph{SARIMAX.} Agrega al ARIMA tres variables macroeconómicas, una por cada vía por la que la economía llega a las cuentas de una empresa: la demanda (\texttt{gdp\_yoy}), los precios (\texttt{cpi\_yoy}) y el costo del dinero (\texttt{fed\_funds}). Las otras siete columnas macroeconómicas repiten en buena medida estas señales, ya que unos pocos factores comunes concentran la mayor parte de la información de un panel macroeconómico \parencite{stock2002diffusion}. Se descartó usar las diez: el orden se elige sobre unos 50 trimestres, lo que dejaría unos cuatro trimestres por parámetro y, en el Protocolo B con $H = 8$, menos trimestres que parámetros. También se descartó elegirlas por sector a partir de la sensibilidad macroeconómica de NB01, que se calculó con todos los trimestres, incluidos los de prueba. En el horizonte $h$, la variable del trimestre $t$ toma su valor de $t - h$, de modo que todo valor que el pronóstico necesita se conoce en el origen \parencite[sec.~7.6]{hyndman2021fpp}; por eso cada horizonte tiene su propio ajuste. Un rezago fijo de 4 para todos los horizontes también evitaría usar el futuro, pero en $h = 1$ descartaría los tres trimestres macroeconómicos más recientes.
+
+\paragraph{El orden, elegido una vez.} El orden del SARIMAX se elige una sola vez por empresa y variable, con el AutoARIMA y las tres variables rezagadas un trimestre, sobre los trimestres anteriores al primer origen de calibración de $h = 4$ (hasta 2017-Q4), el más temprano de los cuatro horizontes; así, ningún horizonte usa un orden elegido con trimestres posteriores a su primer origen. En cada origen solo se reestiman los coeficientes, con el rezago de cada horizonte: unos 36~ms por ajuste, frente a 1,7~s por búsqueda. En el Protocolo B el orden se elige por empresa, variable y $H$ sobre la primera ventana, de modo que una empresa nueva nunca toma un orden elegido con toda su historia. Las variables macroeconómicas son valores finales revisados: los pronósticos de inflación son los más sensibles a las revisiones \parencite{stark2002forecasting}, y el contenido predictivo visible en datos revisados puede desaparecer en tiempo real \parencite{croushore2011frontiers}. El resultado del SARIMAX es, por lo tanto, una cota superior de lo que estas variables valen en uso real.
+
+\paragraph{Dos modelos de control.} El SARIMAX difiere del AutoARIMA en tres cosas a la vez: las variables intervienen en la búsqueda del orden, intervienen en el ajuste, y el orden queda fijo. Para aislar lo que aportan las variables se agregan dos modelos: un SARIMAX con el orden buscado sin las variables (orden univariado) y un ARIMA con ese mismo orden, reestimado sin ellas (orden congelado). Ambos difieren solo en las variables, de modo que su diferencia es exactamente lo que agregan los datos macroeconómicos. Se agregaron después de que un control intermedio evaluara el SARIMAX sobre las filas de prueba; para no elegir un modelo con los datos de prueba, el SARIMAX registrado sigue siendo el que juzga el criterio de salida, y los dos de control se informan a su lado en todas las variables, protocolos e historias, nunca en su lugar.
+
+\paragraph{Desvíos de StatsForecast.} Dos configuraciones se apartan de los valores por defecto de la biblioteca, cada una por un defecto medido en ella, y un tercer comportamiento se acepta como límite del método. Primero, con $H = 12$ el AutoARIMA admite como máximo una diferencia ordinaria. Ajustados en todas las empresas, orígenes e historias (40\,800 series por modelo), ETS y Theta no fallaron nunca, mientras que el AutoARIMA falló en 33 series, todas con $H = 12$: la búsqueda debería descartar un candidato que necesita más trimestres de los que tiene la serie, pero solo descarta un tipo de error y la biblioteca emite otro. Como pronósticos faltantes, los ingresos con $H = 12$ habrían perdido entre el 1,25 y el 1,36\,\% de sus filas de prueba. Con una diferencia como máximo no queda ningún fallo y cambian 82 de 8\,127 pronósticos (1,0\,\%), todos de ventanas en las que el modelo elegía tres diferencias sobre 12 trimestres. El defecto se informó a los mantenedores (Sección~\ref{sec:contribuciones}). Segundo, el SARIMAX reestima sus coeficientes por máxima verosimilitud, y no con el método por defecto (CSS-ML), que parte de una estimación por mínimos cuadrados condicionales. Con el método por defecto fallaron 4\,384 de las 163\,200 reestimaciones (el 9,8\,\% con $H = 12$), porque el control que debe rechazar un punto de partida no estacionario quedó mal trasladado desde R y nunca lo rechaza; está corregido en la rama principal de StatsForecast, aún sin versión publicada. Por máxima verosimilitud, que solo admite modelos estacionarios, no falló ninguna, siete dieron un pronóstico no finito, y cada ajuste tarda 36~ms en lugar de 121. Tercero, en ventanas cortas la corrección del AICc cambia de signo cuando el número de parámetros alcanza el de trimestres diferenciados menos uno, y entonces premia los parámetros de más. R usa la misma fórmula, de modo que es propio del método y no de la biblioteca. No se corrige: la historia mínima viable rechaza una $H$ cuyo error supere al del Seasonal naive, y ese ARIMA aparece como no viable en lugar de quedar oculto.
+
+\paragraph{Pronósticos faltantes.} Un ajuste que falla o da un valor no finito cuenta como pronóstico faltante, por modelo, variable, protocolo e historia; nunca se descarta en silencio ni se reemplaza por una referencia. Lo mismo vale para una empresa con menos trimestres de los que el modelo puede ajustar: 7 para ETS, 4 para Theta y 1 para ARIMA. StatsForecast rechaza una serie más corta y, sin este control, una sola de ellas interrumpiría el ajuste de todas las empresas en ese origen.
+
+\paragraph{Historia mínima viable.} Para cada modelo y variable es la menor $H \in \{8, 12, 20, 40\}$ en la que, en todos los horizontes, el modelo pronostica todas las filas de prueba y su MAE agregado no es peor que el del Seasonal naive con la misma $H$. Si ninguna cumple, el resultado es ``ninguna''. Exigir solo que el modelo ajuste no diría nada: los tres modelos automáticos ya ajustan con $H = 8$.
+
+\paragraph{Criterio de salida.} En el Protocolo A, con $h = 1$ y para cada variable, se compara el MAE agregado del SARIMAX con el del Seasonal naive mediante la prueba de Diebold--Mariano con la corrección de Harvey, Leybourne y Newbold (Sección~\ref{sec:arnes}). El SARIMAX supera al Seasonal naive cuando su MAE es menor y el valor $p$ unilateral es inferior a 0{,}05. En los ingresos se compara además con su referencia a superar, el Seasonal naive with growth. Este criterio, los modelos, las variables y la regla de viabilidad se fijaron antes de evaluar las filas de prueba; las demás comparaciones entre pares de modelos son descriptivas.
+
 % =============================================================
 \chapter{Experimentos y resultados}
 \label{cap:resultados}
 
-Este capítulo presenta los resultados de cada Jupyter notebook en el orden de ejecución. Por ahora cubre NB00 y NB01, ejecutados el 30 de octubre de 2026 sobre el dataset corregido (Sección~\ref{sec:problemas-scraper}), y NB02, ejecutado el 17 de noviembre de 2026 sobre el mismo congelamiento de datos; los notebooks siguientes se agregarán como nuevas secciones. Se analizan las cuatro variables bien identificada en el plan de trabajo: ingresos (\texttt{revenue\_usd\_m}), resultado operativo (\texttt{operating\_income\_usd\_m}), EBITDA (\texttt{ebitda\_usd\_m}) y flujo de caja libre (\texttt{free\_cash\_flow\_usd\_m}), todas en millones de USD por trimestre. Las figuras muestran los ingresos, que son la variable principal; las tablas comparan las cuatro.
+Este capítulo presenta los resultados de cada Jupyter notebook en el orden de ejecución. Por ahora cubre NB00 y NB01, ejecutados el 30 de octubre de 2026 sobre el dataset corregido (Sección~\ref{sec:problemas-scraper}), NB02, ejecutado el 17 de noviembre de 2026, y NB03, ejecutado el 8 de diciembre de 2026, ambos sobre el mismo congelamiento de datos; los notebooks siguientes se agregarán como nuevas secciones. Se analizan las cuatro variables bien identificada en el plan de trabajo: ingresos (\texttt{revenue\_usd\_m}), resultado operativo (\texttt{operating\_income\_usd\_m}), EBITDA (\texttt{ebitda\_usd\_m}) y flujo de caja libre (\texttt{free\_cash\_flow\_usd\_m}), todas en millones de USD por trimestre. Las figuras muestran los ingresos, que son la variable principal; las tablas comparan las cuatro.
 
 \section{NB00: consolidación del dataset}
 \label{sec:res-nb00}
@@ -927,7 +960,7 @@ Flujo de caja libre & Cambio escalado & 1 & 0,002 & $-1{,}87$ & 32,9 & 94,4\,\% 
 \label{fig:objetivo}
 \end{figure}
 
-\textbf{Resultado.} Todas las variantes están centradas cerca de cero. Para los ingresos, el residuo estacional ingenuo es el más concentrado en $h = 1$ (Figura~\ref{fig:objetivo}a): restar el patrón del mismo trimestre del año anterior elimina la mayor parte de la variación predecible. En las otras tres variables (Figura~\ref{fig:objetivo}b--d), la forma central de la distribución casi no cambia entre horizontes, pero las colas crecen con él: la curtosis pasa de 24--33 en $h = 1$ a 59--204 en $h = 4$ (Tabla~\ref{tab:objetivo}). Las colas son muy pesadas en las cuatro variables, con curtosis de 11 a 204; la más extrema es la del flujo de caja libre en $h = 4$. Hacen falta funciones de pérdida robustas. Los valores más extremos son eventos identificables: en los ingresos, la fusión de AT\&T con BellSouth, que ahora se registra como quiebre estructural; en el resultado operativo y el EBITDA, Macy's en la recesión de 2008--2009 y en la pandemia; y en el flujo de caja libre, Verizon en 2021-Q1, cuando pagó las licencias de espectro de la banda C ($-39\,583$ millones de USD), y Starbucks en 2018-Q3, con el cobro anticipado de su acuerdo de licencia con Nestlé.
+\textbf{Resultado.} Todas las variantes están centradas cerca de cero. Para los ingresos, el residuo frente al Seasonal naive es el más concentrado en $h = 1$ (Figura~\ref{fig:objetivo}a): restar el patrón del mismo trimestre del año anterior elimina la mayor parte de la variación predecible. En las otras tres variables (Figura~\ref{fig:objetivo}b--d), la forma central de la distribución casi no cambia entre horizontes, pero las colas crecen con él: la curtosis pasa de 24--33 en $h = 1$ a 59--204 en $h = 4$ (Tabla~\ref{tab:objetivo}). Las colas son muy pesadas en las cuatro variables, con curtosis de 11 a 204; la más extrema es la del flujo de caja libre en $h = 4$. Hacen falta funciones de pérdida robustas. Los valores más extremos son eventos identificables: en los ingresos, la fusión de AT\&T con BellSouth, que ahora se registra como quiebre estructural; en el resultado operativo y el EBITDA, Macy's en la recesión de 2008--2009 y en la pandemia; y en el flujo de caja libre, Verizon en 2021-Q1, cuando pagó las licencias de espectro de la banda C ($-39\,583$ millones de USD), y Starbucks en 2018-Q3, con el cobro anticipado de su acuerdo de licencia con Nestlé.
 
 \subsection{Distribuciones de los cambios interanuales}
 
@@ -1024,7 +1057,7 @@ En cada par se mide casi la misma magnitud dos veces, por lo que los modelos lin
 {\footnotesize (c) EBITDA}\par\smallskip
 \includegraphics[width=.82\linewidth]{objetivo_por_segmento_fcf.png}\par
 {\footnotesize (d) Flujo de caja libre}
-\caption{Variable objetivo ($h = 1$) por sector, régimen de estacionalidad (0 = menos estacional, 2 = más estacional) y período. La escala horizontal difiere: en los ingresos el objetivo es el residuo estacional ingenuo, una diferencia logarítmica; en las otras tres, un cambio escalado por los ingresos.}
+\caption{Variable objetivo ($h = 1$) por sector, régimen de estacionalidad (0 = menos estacional, 2 = más estacional) y período. La escala horizontal difiere: en los ingresos el objetivo es el residuo frente al Seasonal naive, una diferencia logarítmica; en las otras tres, un cambio escalado por los ingresos.}
 \label{fig:segmentos}
 \end{figure}
 
@@ -1050,7 +1083,7 @@ En cada par se mide casi la misma magnitud dos veces, por lo que los modelos lin
 \label{fig:estacionalidad}
 \end{figure}
 
-\textbf{Resultado.} La fuerza estacional separa a las empresas en dos grandes grupos, pero el reparto cambia según la variable. En los ingresos, 33 empresas casi no tienen estacionalidad (fuerza menor que 0,4) y las otras 27 se reparten entre 0,41 y 0,97; las más estacionales son Costco, PepsiCo y Macy's (0,97, 0,96 y 0,95). El resultado operativo y el EBITDA son menos estacionales: 44 empresas quedan por debajo de 0,4, y entre las 16 restantes se destacan Costco, Home Depot y Apple, con fuerzas entre 0,90 y 0,93. El flujo de caja libre es la variable más estacional: 35 empresas superan 0,4, con Deere, PepsiCo y Microsoft a la cabeza (0,95, 0,94 y 0,88). Los regímenes se definen solo sobre los ingresos. El régimen 0 reúne a 32 empresas, una menos que las 33 con fuerza menor que 0,4, porque K-means no aplica un umbral fijo y considera también la fuerza de tendencia. Una vez transformado el objetivo, el perfil por trimestre queda plano en los tres regímenes y en las cuatro variables: el objetivo medio no supera 0,005 en valor absoluto en ningún trimestre. En los ingresos lo logra la resta del pronóstico estacional ingenuo; en las otras tres, el cambio interanual, que compara cada trimestre con el mismo del año anterior. En el resultado operativo y el EBITDA el perfil es plano pero levemente positivo (entre 0,001 y 0,004), reflejo del crecimiento medio de esas variables.
+\textbf{Resultado.} La fuerza estacional separa a las empresas en dos grandes grupos, pero el reparto cambia según la variable. En los ingresos, 33 empresas casi no tienen estacionalidad (fuerza menor que 0,4) y las otras 27 se reparten entre 0,41 y 0,97; las más estacionales son Costco, PepsiCo y Macy's (0,97, 0,96 y 0,95). El resultado operativo y el EBITDA son menos estacionales: 44 empresas quedan por debajo de 0,4, y entre las 16 restantes se destacan Costco, Home Depot y Apple, con fuerzas entre 0,90 y 0,93. El flujo de caja libre es la variable más estacional: 35 empresas superan 0,4, con Deere, PepsiCo y Microsoft a la cabeza (0,95, 0,94 y 0,88). Los regímenes se definen solo sobre los ingresos. El régimen 0 reúne a 32 empresas, una menos que las 33 con fuerza menor que 0,4, porque K-means no aplica un umbral fijo y considera también la fuerza de tendencia. Una vez transformado el objetivo, el perfil por trimestre queda plano en los tres regímenes y en las cuatro variables: el objetivo medio no supera 0,005 en valor absoluto en ningún trimestre. En los ingresos lo logra la resta del pronóstico Seasonal naive; en las otras tres, el cambio interanual, que compara cada trimestre con el mismo del año anterior. En el resultado operativo y el EBITDA el perfil es plano pero levemente positivo (entre 0,001 y 0,004), reflejo del crecimiento medio de esas variables.
 
 \begin{figure}[H]
 \centering
@@ -1181,7 +1214,7 @@ Los márgenes (grupo M) aportan señal al resultado operativo y al EBITDA (0,10 
 \label{sec:res-nb01b}
 
 La notebook NB01b se ejecutó sobre el mismo dataset que NB01, con el método de la Sección~\ref{sec:met-transformaciones}. Las 60 empresas tienen historia suficiente para todas las candidatas en los ingresos; en las otras tres variables quedan 58, porque los trimestres retenidos de Honeywell (2025-Q3) y Occidental (2025-Q4) interrumpen sus series y, tras ese hueco, no quedan los 16 trimestres mínimos.
-Los modelos elegidos (ARIMA/SARIMA, regresión lineal, LightGBM, LSTM, AutoGluon-TimeSeries y el ensamble final) no predicen directamente el valor de una variable financiera, sino que predicen un cambio transformado y después invierten la transformación para recuperar el valor.
+Los modelos de aprendizaje automático elegidos (regresión lineal, LightGBM, LSTM, AutoGluon-TimeSeries y el ensamble final) no predicen directamente el valor de una variable financiera, sino que predicen un cambio transformado y después invierten la transformación para recuperar el valor.
 Para los ingresos se usa la diferencia logarítmica. Para el resultado operativo, el EBITDA y el flujo de caja libre usan el cambio interanual dividido por los ingresos de los últimos cuatro trimestres. Esta decisión condiciona todo lo que sigue, porque define qué datos reciben los modelos.
 El problema que se busca evitar es que las empresas del dataset, que tienen tamaños muy distintos, sin una buena transformación, dichos cambios de una empresa grande son mucho mayores en términos absolutos que los de una pequeña.
 Por otro lado, los errores se concentran en valores extremos que se alejan de una distribución normal. Eso dificulta el aprendizaje de los modelos y deteriora los intervalos de predicción. Esta notebook prueba varias alternativas, como la raíz cuadrada, Box–Cox, asinh y Yeo–Johnson, sobre las 60 empresas.
@@ -1266,7 +1299,7 @@ Por sector aparecen excepciones. En los ingresos, Box--Cox con el $\lambda$ de c
 \toprule
 Variable & Transformación & Grupos de atributos a excluir & Modelo único (Kruskal--Wallis) & Pronosticable (Ljung--Box $p < 0{,}05$) \\
 \midrule
-Ingresos & Residuo estacional ingenuo; comparar las variantes en NB04 & Ninguno & Sí ($p = 0{,}726$) & 52 de 60 (87\,\%) \\
+Ingresos & Residuo frente al Seasonal naive; comparar las variantes en NB04 & Ninguno & Sí ($p = 0{,}726$) & 52 de 60 (87\,\%) \\
 Resultado operativo & Cambio interanual escalado por ingresos & F, C & Sí ($p = 0{,}636$) & 51 de 60 (85\,\%) \\
 EBITDA & Cambio interanual escalado por ingresos & Ninguno & Sí ($p = 0{,}296$) & 54 de 60 (90\,\%) \\
 Flujo de caja libre & Cambio interanual escalado por ingresos & F, C & Sí ($p = 0{,}849$) & 57 de 60 (95\,\%) \\
@@ -1297,39 +1330,39 @@ NB02 se ejecutó el 17 de noviembre de 2026 sobre el congelamiento de datos del 
 
 \begin{table}[H]
 \centering
-\caption{Referencia a superar por variable y horizonte (Protocolo A). MAE en la escala común $\times 100$. \emph{Dif.}: cuánto mayor es el MAE de la segunda mejor referencia. $p$: prueba de Diebold--Mariano de la segunda frente a la primera. IE: ingenuo estacional; IEC: ingenuo estacional con crecimiento. En $h = 4$ el ingenuo y el IE hacen el mismo pronóstico (ambos repiten el trimestre $t - 4$ del objetivo), por lo que empatan.}
+\caption{Referencia a superar por variable y horizonte (Protocolo A). MAE en la escala común $\times 100$. \emph{Dif.}: cuánto mayor es el MAE de la segunda mejor referencia. $p$: prueba de Diebold--Mariano de la segunda frente a la primera. SNaive: Seasonal naive; SNaive-G: Seasonal naive with growth. En $h = 4$ el Naive y el SNaive hacen el mismo pronóstico (ambos repiten el trimestre $t - 4$ del objetivo), por lo que empatan.}
 \label{tab:referencia}
 \small
 \begin{tabular}{@{}lllrrlrr@{}}
 \toprule
 Variable & $h$ & Referencia & MAE & MASE & Segunda & Dif. & $p$ \\
 \midrule
-Ingresos & 1 & IEC & 5,74 & 0,51 & deriva & 41,2\,\% & 0,002 \\
- & 2 & IEC & 8,06 & 0,72 & IE & 12,0\,\% & 0,143 \\
- & 3 & IE & 9,06 & 0,84 & IEC & 11,8\,\% & 0,369 \\
- & 4 & IE & 9,06 & 0,84 & ingenuo & empate & -- \\
+Ingresos & 1 & SNaive-G & 5,74 & 0,51 & Drift & 41,2\,\% & 0,002 \\
+ & 2 & SNaive-G & 8,06 & 0,72 & SNaive & 12,0\,\% & 0,143 \\
+ & 3 & SNaive & 9,06 & 0,84 & SNaive-G & 11,8\,\% & 0,369 \\
+ & 4 & SNaive & 9,06 & 0,84 & Naive & empate & -- \\
 \addlinespace
-Resultado operativo & 1 & ingenuo & 1,50 & 1,26 & deriva & 0,3\,\% & 0,118 \\
- & 2 & IE & 1,65 & 1,21 & ingenuo & 1,4\,\% & 0,806 \\
- & 3 & IE & 1,67 & 1,23 & ingenuo & 5,5\,\% & 0,302 \\
- & 4 & IE & 1,70 & 1,24 & ingenuo & empate & -- \\
+Resultado operativo & 1 & Naive & 1,50 & 1,26 & Drift & 0,3\,\% & 0,118 \\
+ & 2 & SNaive & 1,65 & 1,21 & Naive & 1,4\,\% & 0,806 \\
+ & 3 & SNaive & 1,67 & 1,23 & Naive & 5,5\,\% & 0,302 \\
+ & 4 & SNaive & 1,70 & 1,24 & Naive & empate & -- \\
 \addlinespace
-EBITDA & 1 & ingenuo & 1,50 & 1,20 & deriva & 0,1\,\% & 0,674 \\
- & 2 & IE & 1,67 & 1,17 & ingenuo & 1,0\,\% & 0,848 \\
- & 3 & IE & 1,69 & 1,19 & ingenuo & 5,1\,\% & 0,328 \\
- & 4 & deriva & 1,71 & 1,19 & IE e ingenuo & 0,7\,\% & 0,666 \\
+EBITDA & 1 & Naive & 1,50 & 1,20 & Drift & 0,1\,\% & 0,674 \\
+ & 2 & SNaive & 1,67 & 1,17 & Naive & 1,0\,\% & 0,848 \\
+ & 3 & SNaive & 1,69 & 1,19 & Naive & 5,1\,\% & 0,328 \\
+ & 4 & Drift & 1,71 & 1,19 & SNaive y Naive & 0,7\,\% & 0,666 \\
 \addlinespace
-Flujo de caja libre & 1 & IE & 2,00 & 1,15 & IEC & 18,4\,\% & 0,001 \\
- & 2 & IE & 2,03 & 1,15 & IEC & 24,6\,\% & $<$0,001 \\
- & 3 & IE & 2,06 & 1,17 & IEC & 32,2\,\% & $<$0,001 \\
- & 4 & IE & 2,09 & 1,18 & ingenuo & empate & -- \\
+Flujo de caja libre & 1 & SNaive & 2,00 & 1,15 & SNaive-G & 18,4\,\% & 0,001 \\
+ & 2 & SNaive & 2,03 & 1,15 & SNaive-G & 24,6\,\% & $<$0,001 \\
+ & 3 & SNaive & 2,06 & 1,17 & SNaive-G & 32,2\,\% & $<$0,001 \\
+ & 4 & SNaive & 2,09 & 1,18 & Naive & empate & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Resultado.} No hay una única referencia para todas las variables (Tabla~\ref{tab:referencia}). En los ingresos, el IEC gana en $h = 1$ y 2: el crecimiento del último año persiste uno o dos trimestres, y en $h = 1$ su ventaja es significativa ($p = 0{,}002$). Desde $h = 3$, extrapolar ese crecimiento deja de compensar y gana el IE. El resultado operativo y el EBITDA, escalados por los ingresos, se comportan como márgenes: cambian lentamente y son poco estacionales, por lo que en $h = 1$ el último trimestre supera al mismo trimestre del año anterior; desde $h = 2$ gana el IE, aunque por diferencias de 1 a 5\,\% que la prueba no distingue del azar. En el flujo de caja libre gana el IE en todos los horizontes, y en $h = 1$ a 3 supera con claridad al IEC ($p \le 0{,}001$): el flujo de caja es demasiado volátil para extrapolar su crecimiento.
+\textbf{Resultado.} No hay una única referencia para todas las variables (Tabla~\ref{tab:referencia}). En los ingresos, el SNaive-G gana en $h = 1$ y 2: el crecimiento del último año persiste uno o dos trimestres, y en $h = 1$ su ventaja es significativa ($p = 0{,}002$). Desde $h = 3$, extrapolar ese crecimiento deja de compensar y gana el SNaive. El resultado operativo y el EBITDA, escalados por los ingresos, se comportan como márgenes: cambian lentamente y son poco estacionales, por lo que en $h = 1$ el último trimestre supera al mismo trimestre del año anterior; desde $h = 2$ gana el SNaive, aunque por diferencias de 1 a 5\,\% que la prueba no distingue del azar. En el flujo de caja libre gana el SNaive en todos los horizontes, y en $h = 1$ a 3 supera con claridad al SNaive-G ($p \le 0{,}001$): el flujo de caja es demasiado volátil para extrapolar su crecimiento.
 
-Solo 4 de las 16 victorias son significativas al 5\,\%. Las demás son empates en la práctica, como el EBITDA en $h = 4$, donde la deriva gana por un 0,7\,\%. Esto fija la exigencia para NB03 a NB08: superar a la referencia por un margen que la prueba de Diebold--Mariano reconozca. En los ingresos, el MASE de la referencia es menor que 1 (0,51 a 0,84), y el del propio IE es 0,83: los errores del IE en 2022--2026 fueron menores que su promedio histórico, que incluye las crisis de 2008 y 2020. En las demás variables el MASE supera 1 (1,15 a 1,26 para la referencia, 1,15 a 1,24 para el IE): los márgenes fueron más difíciles de pronosticar en esos años que en el promedio de la historia. En el Protocolo B la referencia a superar es la misma en las cinco longitudes de historia, salvo el EBITDA en $h = 4$: con 40 trimestres o menos gana el IE, porque la deriva necesita una historia larga (Sección~\ref{sec:res-nb02-historia}).
+Solo 4 de las 16 victorias son significativas al 5\,\%. Las demás son empates en la práctica, como el EBITDA en $h = 4$, donde el Drift gana por un 0,7\,\%. Esto fija la exigencia para NB03 a NB08: superar a la referencia por un margen que la prueba de Diebold--Mariano reconozca. En los ingresos, el MASE de la referencia es menor que 1 (0,51 a 0,84), y el del propio SNaive es 0,83: los errores del SNaive en 2022--2026 fueron menores que su promedio histórico, que incluye las crisis de 2008 y 2020. En las demás variables el MASE supera 1 (1,15 a 1,26 para la referencia, 1,15 a 1,24 para el SNaive): los márgenes fueron más difíciles de pronosticar en esos años que en el promedio de la historia. En el Protocolo B la referencia a superar es la misma en las cinco longitudes de historia, salvo el EBITDA en $h = 4$: con 40 trimestres o menos gana el SNaive, porque el Drift necesita una historia larga (Sección~\ref{sec:res-nb02-historia}).
 
 \subsection{Error por sector}
 
@@ -1363,7 +1396,7 @@ Total & 5,7 & 1,5 & 1,5 & 2,0 & 956 \\
 
 \begin{table}[H]
 \centering
-\caption{Cobertura empírica de los intervalos del ingenuo estacional: media de las 16 celdas (cuatro variables $\times$ cuatro horizontes) y, entre paréntesis, la menor y la mayor.}
+\caption{Cobertura empírica de los intervalos del Seasonal naive: media de las 16 celdas (cuatro variables $\times$ cuatro horizontes) y, entre paréntesis, la menor y la mayor.}
 \label{tab:cobertura-nb02}
 \small
 \begin{tabular}{@{}llll@{}}
@@ -1380,7 +1413,7 @@ B, toda la historia & 81,0 (79,6--83,8) & 90,2 (88,9--92,5) & 94,9 (94,2--96,6) 
 \end{tabular}
 \end{table}
 
-\textbf{Resultado.} Las 288 celdas (seis filas de la Tabla~\ref{tab:cobertura-nb02}, tres niveles, cuatro variables y cuatro horizontes) quedan a menos de 5 puntos de su nivel nominal, que era el criterio de salida de NB02 para ambos protocolos. La celda más baja es la de los ingresos con $H = 12$, 77,3\,\% al 80\,\%: con 12 trimestres los errores propios de la empresa pesan 8 de 16 frente a sus pares, y con 8 trimestres solo 4 de 12, de modo que una escala propia ruidosa cuenta más. Está dentro de la tolerancia, y ajustar el peso de los pares con estos resultados sería ajustarlo sobre el conjunto de prueba, por lo que se mantiene. Los intervalos se ensanchan al crecer la historia: en los ingresos, con $h = 1$ y al 80\,\%, el ancho medio pasa de 0,289 con 8 trimestres a 0,333 con toda la historia, porque una historia larga incluye en la escala las crisis de 2008 y 2020. La Figura~\ref{fig:cobertura-nb02} muestra que las cuatro referencias quedan cerca del nivel nominal en los ingresos; el IEC sobrecubre en $h = 3$ y 4.
+\textbf{Resultado.} Las 288 celdas (seis filas de la Tabla~\ref{tab:cobertura-nb02}, tres niveles, cuatro variables y cuatro horizontes) quedan a menos de 5 puntos de su nivel nominal, que era el criterio de salida de NB02 para ambos protocolos. La celda más baja es la de los ingresos con $H = 12$, 77,3\,\% al 80\,\%: con 12 trimestres los errores propios de la empresa pesan 8 de 16 frente a sus pares, y con 8 trimestres solo 4 de 12, de modo que una escala propia ruidosa cuenta más. Está dentro de la tolerancia, y ajustar el peso de los pares con estos resultados sería ajustarlo sobre el conjunto de prueba, por lo que se mantiene. Los intervalos se ensanchan al crecer la historia: en los ingresos, con $h = 1$ y al 80\,\%, el ancho medio pasa de 0,289 con 8 trimestres a 0,333 con toda la historia, porque una historia larga incluye en la escala las crisis de 2008 y 2020. La Figura~\ref{fig:cobertura-nb02} muestra que las cuatro referencias quedan cerca del nivel nominal en los ingresos; el SNaive-G sobrecubre en $h = 3$ y 4.
 
 \begin{figure}[H]
 \centering
@@ -1389,7 +1422,7 @@ B, toda la historia & 81,0 (79,6--83,8) & 90,2 (88,9--92,5) & 94,9 (94,2--96,6) 
 \label{fig:cobertura-nb02}
 \end{figure}
 
-Por sector, las diez celdas más alejadas de su nivel quedan entre 15 y 17,5 puntos por debajo; nueve están al 80\,\% (entre 62,5 y 64,6\,\%). Nueve de las diez son de Materials (flujo de caja libre y resultado operativo) y Utilities (ingresos): tres empresas y 48 filas cada uno, de modo que un trimestre fallado mueve la cobertura unos 2 puntos, y el Protocolo A muestra los mismos sectores con la misma profundidad. La décima, los ingresos de Technology, es distinta: un cambio de régimen y no ruido. Con $H = 20$ y al 80\,\%, en 2022--2024 fallaban unas 2 de sus 9 empresas por trimestre, lo que un intervalo del 80\,\% admite, y desde 2025-Q1 hasta 2026-Q1 fallan entre 6 y 7, encabezadas por Oracle, Microsoft, Cisco y Texas Instruments: su crecimiento se aceleró en 2025, el IE no incorpora crecimiento, y un intervalo calibrado con todos los sectores en trimestres más tranquilos no sigue el cambio de uno solo. Es el costo de no calibrar por sector, que habría dejado unos 100 errores por sector para calibrar; los atributos de crecimiento de NB04 pondrán a prueba si un modelo cubre ese régimen.
+Por sector, las diez celdas más alejadas de su nivel quedan entre 15 y 17,5 puntos por debajo; nueve están al 80\,\% (entre 62,5 y 64,6\,\%). Nueve de las diez son de Materials (flujo de caja libre y resultado operativo) y Utilities (ingresos): tres empresas y 48 filas cada uno, de modo que un trimestre fallado mueve la cobertura unos 2 puntos, y el Protocolo A muestra los mismos sectores con la misma profundidad. La décima, los ingresos de Technology, es distinta: un cambio de régimen y no ruido. Con $H = 20$ y al 80\,\%, en 2022--2024 fallaban unas 2 de sus 9 empresas por trimestre, lo que un intervalo del 80\,\% admite, y desde 2025-Q1 hasta 2026-Q1 fallan entre 6 y 7, encabezadas por Oracle, Microsoft, Cisco y Texas Instruments: su crecimiento se aceleró en 2025, el SNaive no incorpora crecimiento, y un intervalo calibrado con todos los sectores en trimestres más tranquilos no sigue el cambio de uno solo. Es el costo de no calibrar por sector, que habría dejado unos 100 errores por sector para calibrar; los atributos de crecimiento de NB04 pondrán a prueba si un modelo cubre ese régimen.
 
 \subsection{Historia disponible}
 \label{sec:res-nb02-historia}
@@ -1401,9 +1434,144 @@ Por sector, las diez celdas más alejadas de su nivel quedan entre 15 y 17,5 pun
 \label{fig:error-historia}
 \end{figure}
 
-\textbf{Resultado.} La deriva es la única referencia cuyo pronóstico depende de la historia disponible; las demás leen como máximo los últimos cinco trimestres, y sus líneas son planas por construcción (Figura~\ref{fig:error-historia}). En los ingresos con $h = 4$, su MAE baja de 0,131 con 8 trimestres a 0,118 con 12, 0,097 con 20 y 0,091 con 40, y sube a 0,095 con toda la historia: una historia corta vuelve ruidosa la tendencia, y los trimestres más antiguos la desvían un poco. Para una empresa nueva con dos años de historia, la deriva es la peor referencia en los cuatro horizontes. Esa es la prueba de NB06: un modelo fundacional que pronostica sin entrenarse debe superar al ingenuo estacional con $H = 8$, donde los métodos que estiman una tendencia tienen menos información.
+\textbf{Resultado.} El Drift es la única referencia cuyo pronóstico depende de la historia disponible; las demás leen como máximo los últimos cinco trimestres, y sus líneas son planas por construcción (Figura~\ref{fig:error-historia}). En los ingresos con $h = 4$, su MAE baja de 0,131 con 8 trimestres a 0,118 con 12, 0,097 con 20 y 0,091 con 40, y sube a 0,095 con toda la historia: una historia corta vuelve ruidosa la tendencia, y los trimestres más antiguos la desvían un poco. Para una empresa nueva con dos años de historia, el Drift es la peor referencia en los cuatro horizontes. Esa es la prueba de NB06: un modelo fundacional que pronostica sin entrenarse debe superar al Seasonal naive con $H = 8$, donde los métodos que estiman una tendencia tienen menos información.
 
 \paragraph{Implicaciones para los modelos.} La Tabla~\ref{tab:referencia} fija, para cada variable y horizonte, la referencia que NB03 a NB08 deben superar, con la prueba de Diebold--Mariano como juez. Queda una decisión abierta para NB04, que se tomará antes de evaluar cualquier modelo: el Protocolo A escala cada empresa con toda su historia hasta el origen, y una ventana reciente (por ejemplo, los últimos 20 trimestres) podría dar intervalos más angostos con la misma cobertura, como sugieren los resultados del Protocolo B.
+
+\section{NB03: modelos estadísticos}
+\label{sec:res-nb03}
+
+NB03 se ejecutó el 8 de diciembre de 2026 sobre el mismo congelamiento de datos (\texttt{thesis\_2026-10-30}), con el \textit{commit} \texttt{f6280f8} y el arnés \texttt{nb02-v1.1.0}, con el método de la Sección~\ref{sec:met-nb03}. Evalúa los seis modelos en las cuatro variables, en los horizontes $h = 1$ a 4 y en los dos protocolos: 45\,888 registros del Protocolo A y 229\,440 del B por modelo. Dos ejecuciones completas, de unas 3 horas y 45 minutos cada una, produjeron los mismos 1\,651\,968 registros, valor a valor, y los registros de las referencias de NB02 no cambiaron. El AutoARIMA es el modelo más costoso (80 minutos por ejecución, frente a 12 del ETS y 8 del Theta). Como en NB02, las tablas expresan los errores en la escala común multiplicada por 100, y el texto en la escala común; SNaive es el Seasonal naive y SNaive-G el Seasonal naive with growth.
+
+\subsection{Pronósticos faltantes y ajustes fallidos}
+
+ETS, Theta y el AutoARIMA pronosticaron todas las filas de prueba. El SARIMAX dejó sin pronóstico una fila de los ingresos en $h = 4$ (Ford, origen 2022-Q4) y una del EBITDA en $h = 4$ (Bristol-Myers Squibb, 2024-Q2), cuyas reestimaciones dieron un valor no finito, y otras tres en el Protocolo B; el SARIMAX de orden univariado, una en el Protocolo B. Todas quedan muy por debajo del 1\,\% de las filas. Como el arnés no promedia sobre menos filas, el MAE de esas dos celdas queda indefinido: ningún modelo puede mejorar su error descartando sus filas más difíciles.
+
+Hay además un fallo que la regla de pronósticos faltantes no detecta. En tres filas, el SARIMAX de orden univariado dio un pronóstico finito pero absurdo: 3,4 billones de USD para un flujo de caja libre de 676 millones (General Mills, $h = 2$, origen 2025-Q2), y 2,5 y $-1{,}3$ billones para un EBITDA de 3\,800 y 2\,700 millones (Tesla, $h = 3$, orígenes 2023-Q4 y 2022-Q4). Al repetir esos ajustes, la log-verosimilitud resulta indefinida: el optimizador divergió, los coeficientes autorregresivos quedaron en valores extremos ($+1$, $-1$ y $-2$) y los de las variables macroeconómicas son enormes, y StatsForecast devolvió el pronóstico sin señalar el fallo. Repetidas las 45\,888 reestimaciones del Protocolo A de los tres modelos de orden congelado, fallaron 8 de las 30\,592 que usan variables macroeconómicas (0,03\,\%) y ninguna de las que no las usan; dos de esas ocho son las dos filas sin pronóstico del SARIMAX. Los registros se conservan tal como se evaluaron: decidir ahora que una log-verosimilitud indefinida cuenta como pronóstico faltante sería adoptar una regla descubierta sobre las filas de prueba. La regla se aplica desde NB04, fijada antes de evaluar. Las tres filas inflan el MAE del SARIMAX de orden univariado en el flujo de caja libre con $h = 2$ y en el EBITDA con $h = 3$, celdas que este capítulo no cita. Solo uno de los ocho fallos cae en $h = 1$ (SARIMAX de orden univariado, EBITDA) y suma 0,02 a su MAE $\times 100$ de 1,36.
+
+\subsection{Error a un trimestre y a un año}
+
+\begin{table}[H]
+\centering
+\caption{MAE agregado por modelo en $h = 1$ y $h = 4$ (Protocolo A, escala común $\times 100$). En negrita, el menor de cada columna. En $h = 4$ el Naive y el SNaive hacen el mismo pronóstico. $^\dagger$: celda con una fila sin pronóstico; MAE sobre las demás filas.}
+\label{tab:mae-nb03}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{$h = 1$} & \multicolumn{4}{c}{$h = 4$} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+Modelo & Ingr. & R.~op. & EBITDA & FCL & Ingr. & R.~op. & EBITDA & FCL \\
+\midrule
+ETS                       & \textbf{4,95} & \textbf{1,21} & \textbf{1,23} & \textbf{1,76} & \textbf{8,81} & \textbf{1,66} & \textbf{1,68} & 2,07 \\
+Theta                     & 5,22 & 1,22 & 1,24 & 1,81 & 9,00 & \textbf{1,66} & 1,70 & 2,09 \\
+AutoARIMA          & 5,04 & 1,26 & 1,24 & 1,81 & 9,44 & 1,70 & 1,70 & \textbf{2,06} \\
+ARIMA, orden congelado    & 5,87 & 1,33 & 1,31 & 1,96 & 9,83 & 1,73 & 1,72 & 2,18 \\
+SARIMAX, orden univariado & 5,97 & 1,35 & 1,36 & 2,00 & 12,27 & 2,06 & 2,06 & 2,39 \\
+SARIMAX                   & 8,12 & 1,53 & 1,63 & 1,95 & 14,04$^\dagger$ & 2,09 & 2,25$^\dagger$ & 2,23 \\
+\addlinespace
+SNaive-G                       & 5,74 & 1,82 & 1,79 & 2,37 & & & & \\
+Naive                   & 8,13 & 1,50 & 1,50 & 2,69 & & & & \\
+Drift                    & 8,10 & 1,50 & 1,50 & 2,71 & & & & \\
+SNaive                        & 9,06 & 1,63 & 1,64 & 2,00 & 9,06 & 1,70 & 1,72 & 2,09 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Resultado.} El ETS tiene el menor error en 12 de las 16 combinaciones de variable y horizonte, y el segundo en las otras cuatro (Tabla~\ref{tab:mae-nb03}). En $h = 1$, los tres modelos automáticos superan a todas las referencias en las cuatro variables, con significancia (prueba de Diebold--Mariano unilateral, $p < 0{,}05$). Frente al SNaive, el ETS reduce el error un 45\,\% en los ingresos, un 26\,\% en el resultado operativo, un 25\,\% en el EBITDA y un 12\,\% en el flujo de caja libre, y en los ingresos supera también al SNaive-G, la referencia a superar, por un 14\,\% ($p = 0{,}003$). La ventaja es amplia y no la sostienen unas pocas empresas: el ETS solo es peor que el SNaive en 4 de las 60 empresas en los ingresos, 8 en el resultado operativo, 10 en el EBITDA y 15 en el flujo de caja libre.
+
+Entre los tres modelos automáticos las diferencias son menores. El ETS supera al Theta con significancia en los ingresos y el flujo de caja libre ($p = 0{,}017$ y $0{,}025$), y al AutoARIMA solo en el flujo de caja libre ($p = 0{,}040$); el Theta y el AutoARIMA no se distinguen. El ETS es el único modelo al que ningún otro supera con significancia. Estas comparaciones entre pares son descriptivas: cada tabla de NB03 contiene 90 pruebas, y solo la del criterio de salida se fijó de antemano. Una corrección por comparaciones múltiples eliminaría los resultados más débiles ($p$ entre 0,01 y 0,05), pero no los principales: el ETS frente a las referencias y frente al orden congelado tiene $p \le 0{,}005$ en la mayoría de las variables.
+
+En $h = 4$ ningún modelo supera al SNaive con significancia en ninguna variable (el ETS tiene $p = 0{,}29$; $0{,}27$; $0{,}22$ y $0{,}35$). La razón está en el propio SNaive: en $h = 4$ el trimestre pronosticado es el mismo trimestre un año después del origen, de modo que el SNaive repite el trimestre del origen, el dato más reciente disponible. En $h = 1$, en cambio, repite un trimestre de hace tres trimestres, mientras que el ETS usa el más reciente. La ventaja de los modelos es la información más nueva, y en $h = 4$ el SNaive también la tiene. Esto responde a la comprobación anunciada para el pronóstico iterado (Sección~\ref{sec:met-nb03}): el error del ETS en los ingresos crece 1,78 veces de $h = 1$ a $h = 4$ y el del SNaive no crece, pero el del SNaive es plano por construcción, de modo que no es una señal de mala especificación. Si un modelo directo pronostica mejor a un año es la pregunta de NB04.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{nb03_mae_por_sector_ingresos.png}
+\caption{MAE de los ingresos por sector (filas) y horizonte (columnas), Protocolo A, un panel por modelo; escala de color común, más oscuro es mejor. La celda vacía es la del SARIMAX con una fila sin pronóstico (Consumer Cyclical, $h = 4$).}
+\label{fig:mae-sector-nb03}
+\end{figure}
+
+Por sector, en $h = 1$, el ETS o el Theta tienen el menor error en 7 de los 9 sectores en los ingresos (Figura~\ref{fig:mae-sector-nb03}). Las celdas más claras son las del SARIMAX en Industrials y Energy. Sus errores grandes están concentrados: 27 de los 33 errores del SARIMAX mayores que 1 en los ingresos, en todos los horizontes, son de General Electric, del sector Industrials. Las medianas ordenan los modelos de la misma forma, pero la distancia de los modelos de orden congelado al ETS es menor en la mediana que en el MAE (en los ingresos con $h = 1$, un 10\,\% frente a un 19\,\%): parte de su desventaja son errores grandes ocasionales, no un pronóstico típico peor.
+
+\subsection{Criterio de salida}
+
+\begin{table}[H]
+\centering
+\caption{Criterio de salida de NB03: SARIMAX frente al SNaive, Protocolo A, $h = 1$ (escala común $\times 100$). $p$: prueba de Diebold--Mariano unilateral con la corrección de Harvey, Leybourne y Newbold, sobre 16 orígenes.}
+\label{tab:salida-nb03}
+\small
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Variable & SARIMAX & SNaive & Cambio & $p$ & Veredicto \\
+\midrule
+Ingresos            & 8,12 & 9,06 & $-10{,}4$\,\% & 0,026 & Lo supera \\
+Resultado operativo & 1,53 & 1,63 & $-5{,}8$\,\%  & 0,073 & No lo supera \\
+EBITDA              & 1,63 & 1,64 & $-0{,}7$\,\%  & 0,43  & No lo supera \\
+Flujo de caja libre & 1,95 & 2,00 & $-2{,}6$\,\%  & 0,19  & No lo supera \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Resultado.} El SARIMAX cumple el criterio de salida solo en los ingresos (Tabla~\ref{tab:salida-nb03}), y por poco: el valor $p$ unilateral, que era la regla registrada, es 0,026, y el bilateral sería 0,052. En las otras tres variables su error es algo menor que el del SNaive, pero sin significancia. Tampoco supera en los ingresos a su referencia a superar, el SNaive-G, cuyo error es un 29\,\% menor. Es el modelo estadístico más débil: los tres automáticos lo superan con significancia. El criterio pide una razón documentada para las variables en que no supera al SNaive, y la evidencia apunta a tres causas.
+
+\begin{table}[H]
+\centering
+\caption{Órdenes elegidos para el SARIMAX en el Protocolo A, según la búsqueda incluya o no las variables macroeconómicas: empresas, de 60, cuyo orden tiene al menos una diferencia ($d + D > 0$), y empresas cuyo orden es $(0,0,0)(0,0,0)_4$, una regresión sobre las variables sin dinámica propia.}
+\label{tab:ordenes-nb03}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Orden & Búsqueda & Ingresos & Res. operativo & EBITDA & Flujo de caja libre \\
+\midrule
+Con diferencia  & con variables & 50 & 34 & 36 & 38 \\
+                & sin variables & 55 & 47 & 50 & 50 \\
+\addlinespace
+Regresión pura  & con variables & 1 & 10 & 8 & 6 \\
+                & sin variables & 0 & 5 & 4 & 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Primera causa: buscar el orden con las variables elige peores órdenes.} Con las mismas variables, el SARIMAX de orden univariado, cuyo orden se busca sin ellas, supera al SNaive en los ingresos, el resultado operativo y el EBITDA ($p \le 0{,}005$), y supera al SARIMAX registrado en esas tres variables ($p \le 0{,}001$). Con las variables en la búsqueda, el AICc deja sin diferenciar a muchas más empresas y deja que las variables expliquen el nivel de la serie (Tabla~\ref{tab:ordenes-nb03}): en el resultado operativo, 26 de las 60 series quedan sin diferencia, frente a 13 sin las variables. General Electric es el caso extremo: con las variables, su orden en los ingresos es $(0,0,0)(0,0,0)_4$ con constante, una regresión del logaritmo de los ingresos sobre el crecimiento del PBI, la inflación y la tasa de interés; sin ellas, $(0,1,1)(0,0,0)_4$.
+
+\paragraph{Segunda causa: las variables no aportan señal de pronóstico.} El SARIMAX de orden univariado y el ARIMA de orden congelado difieren solo en las variables. En $h = 1$, el SARIMAX nunca es mejor (valores $p$ unilaterales de 0,75; 0,85; 0,96 y 0,77), y en el EBITDA el ARIMA lo supera ($p = 0{,}042$). En $h = 4$ las variables empeoran el pronóstico: el ARIMA supera al SARIMAX en el resultado operativo ($p = 0{,}019$), el EBITDA ($0{,}017$) y el flujo de caja libre ($0{,}012$). Como las variables son valores finales revisados, este resultado negativo es conservador: con los datos disponibles en tiempo real no aportarían más.
+
+\paragraph{Tercera causa: el orden se fija en 2017.} Los orígenes de prueba van de 2022 a 2026, después de la pandemia y durante el ciclo de subas de tasas iniciado en 2022. El AutoARIMA, que repite la búsqueda en cada origen, supera al ARIMA de orden congelado en los ingresos, el EBITDA y el flujo de caja libre ($p \le 0{,}022$). El flujo de caja libre lo muestra con claridad: ningún modelo de orden congelado supera al SNaive, mientras que los automáticos sí (el ETS con $p = 0{,}003$). Es una variable ruidosa y a menudo negativa (49 de las 60 empresas tienen algún trimestre nulo o negativo), y un orden elegido una vez en 2017 no la sigue. Un SARIMAX que repita la búsqueda en cada origen no se evaluó: costaría unos 1,7~s por búsqueda, horas por ejecución.
+
+\subsection{Historia mínima viable}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{nb03_error_por_historia_ingresos.png}
+\caption{MAE de los ingresos según los trimestres de historia de la empresa nueva (Protocolo B), por horizonte; un modelo por línea. El SNaive es plano porque solo usa el último año.}
+\label{fig:error-historia-nb03}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Historia mínima viable: la menor $H$ con la que el modelo pronostica todas las filas y su MAE no es peor que el del SNaive en ningún horizonte (Protocolo B).}
+\label{tab:hmv-nb03}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Modelo & Ingresos & Res. operativo & EBITDA & Flujo de caja libre \\
+\midrule
+ETS                    & ninguna & 20 & 40 & ninguna \\
+Theta                  & ninguna & 40 & 40 & ninguna \\
+ARIMA, orden congelado & ninguna & 40 & ninguna & ninguna \\
+AutoARIMA y ambos SARIMAX & ninguna & ninguna & ninguna & ninguna \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Resultado.} La mayoría de las celdas de la Tabla~\ref{tab:hmv-nb03} dicen ``ninguna'', y conviene leerlas con cuidado. En $h = 1$, el ETS ya supera al SNaive con 8 trimestres en los ingresos, el resultado operativo y el EBITDA, y con 20 en el flujo de caja libre (Figura~\ref{fig:error-historia-nb03}). El ``ninguna'' proviene de $h = 4$, donde ningún modelo supera al SNaive ni siquiera con toda la historia, y la regla exige todos los horizontes; en los ingresos, el ETS con $H = 40$ queda un 2,6\,\% por encima del SNaive en $h = 4$ (0,0930 frente a 0,0906). La lectura es entonces: con 8 trimestres los modelos ayudan a un trimestre de distancia; a un año, el SNaive es tan bueno como ellos con cualquier historia. En los ingresos, el SNaive-G sigue por delante de todos los modelos en $h = 1$ hasta $H = 12$. El SARIMAX con 8 a 20 trimestres no es utilizable (en los ingresos con $h = 4$ y $H = 8$, un MAE de 0,51): tres coeficientes de las variables más los términos ARMA sobre 8 trimestres son la escasez de parámetros que motivó usar solo tres variables.
+
+\subsection{Intervalos de predicción}
+
+En $h = 1$ la cobertura de todos los modelos queda cerca de su nivel nominal: entre 79 y 82\,\% al 80\,\%, y entre 94 y 96\,\% al 95\,\%, como corresponde a intervalos conformales. Un mejor pronóstico puntual se traduce en intervalos más estrechos: en los ingresos con $h = 1$, el intervalo del 80\,\% del ETS mide 0,177, frente a 0,336 del SNaive, la mitad del ancho con la misma cobertura. En $h = 4$, los intervalos de los ingresos cubren de más (entre 82 y 87\,\% al 80\,\%) y los de los modelos no son más estrechos que los del SNaive. Una causa probable, no verificada, es que los 12 orígenes de calibración (2019-Q2 a 2022-Q1) incluyen 2020, de modo que los anchos que fijan exceden lo que pide un período de prueba más tranquilo.
+
+\paragraph{Implicaciones para los modelos.} El ETS es el mejor modelo estadístico y el que pasa a la comparación de NB08; el Theta y el AutoARIMA no se distinguen de él en la mayoría de las variables. Las referencias a superar de NB02 siguen vigentes: el SNaive-G en los ingresos a corto plazo, y el SNaive a un año, que ningún modelo estadístico superó. Con estas tres variables, los datos macroeconómicos no mejoran a un ARIMA univariado. Desde NB04, una log-verosimilitud indefinida cuenta como pronóstico faltante, una regla fijada antes de evaluar.
 
 \chapter{Valor ético y social}
 Los siguientes párrafos tienen la función de evaluar el valor ético y social del proyecto CFO Copilot, el cual es una solución basada en Inteligencia Artificial Generativa (GenAI) y Machine Learning para la automatización y optimización del análisis financiero. Se procederá a analizar la compatibilidad del proyecto con principios éticos y sociales actuales, destacando su contribución al bien común, sobre todo la transparencia financiera, la sostenibilidad económica y el impacto social positivo en el entorno empresarial, el uso responsable de los datos y más allá.
@@ -1843,10 +2011,13 @@ Columna & Grupo & Significado \\
 \chapter*{Acrónimos y siglas}
 \addcontentsline{toc}{chapter}{Acrónimos y siglas}
 \begin{description}[leftmargin=3.5cm,style=nextline]
+\item[AICc] Corrected Akaike Information Criterion.
 \item[API] Application Programming Interface.
 \item[ARIMA] AutoRegressive Integrated Moving Average.
 \item[AutoML] Automated Machine Learning.
 \item[CFO] Chief Financial Officer.
+\item[CSS] Conditional Sum of Squares.
+\item[ETS] Error, Trend, Seasonal (suavizado exponencial).
 \item[GenAI] Generative Artificial Intelligence.
 \item[LLM] Large Language Model.
 \item[LSTM] Long Short-Term Memory.
@@ -1856,6 +2027,7 @@ Columna & Grupo & Significado \\
 \item[ML] Machine Learning.
 \item[RMSE] Root Mean Squared Error.
 \item[SARIMA] Seasonal AutoRegressive Integrated Moving Average.
+\item[SARIMAX] SARIMA with eXogenous regressors.
 \end{description}
 
 \printbibliography[heading=bibintoc,title={Referencias}]
