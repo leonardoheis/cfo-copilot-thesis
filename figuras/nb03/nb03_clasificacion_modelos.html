@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clasificación de modelos · NB02 y NB03</title>
+<style>
+@page { size: 156mm 185mm; margin: 0; }
+:root {
+  color-scheme: light; --ink:#152e26; --soft:#415b51; --deep:#164937;
+  --green:#087659; --tint:#e6f3ea; --line:#d8e6dc; --pale:#f4f7f1;
+  --purple:#825685; --heather:#eee5ef; --warn:#8a3f27;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; padding:0; }
+body {
+  color:var(--ink); background:#ecf2eb; font:11px/1.34 "Segoe UI", Arial, sans-serif;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact;
+}
+.sheet {
+  width:156mm; margin:20px auto; background:#fff; padding:15px;
+  border:1px solid #d6e2d8; box-shadow:0 8px 30px #15332717;
+}
+.hero {
+  position:relative; background:var(--deep); color:#fff; padding:14px 17px 13px;
+  border-radius:9px;
+}
+.hero p { margin:4px 0 0; color:#e4f2e9; font-size:10.8px; }
+.eyebrow { font-size:9.2px; font-weight:700; letter-spacing:.11em; color:#d4eedc; }
+h1 { margin:2px 0 0; font-size:26px; font-weight:740; line-height:1.12; letter-spacing:-.034em; }
+h2 { margin:0 0 5px; font-size:13px; letter-spacing:-.01em; }
+.subline { margin:9px 0 6px; color:var(--soft); font-size:9.7px; }
+.rank-table { width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; font-variant-numeric:tabular-nums; font-size:10.3px; }
+.rank-table col.model { width:122px; }
+.rank-table col.count { width:27px; }
+.rank-table thead th { font-weight:700; text-align:center; background:#edf4ed; font-size:9.3px; padding:4px 1px; }
+.rank-table thead tr:first-child th { background:#e2eee4; font-size:9.5px; padding:5px 1px; }
+.rank-table thead tr:first-child th:nth-child(3) { background:var(--heather); color:#56365a; }
+.rank-table thead tr:last-child th:nth-child(n+7) { background:#f7f0f6; color:#56365a; }
+.rank-table th.model-head { text-align:left; padding-left:7px !important; border-top-left-radius:5px; }
+.rank-table th.group-b { border-top-right-radius:5px; }
+.rank-table :is(td,th) { border-bottom:1px solid var(--line); }
+.rank-table tbody :is(td,th) { height:20px; padding:2px 1px; }
+.rank-table tbody th { text-align:left; padding-left:7px; white-space:nowrap; letter-spacing:-.025em; }
+.rank-table tbody th small { font-size:7.7px; color:#486054; font-weight:500; padding-left:3px; }
+.rank-table tbody th sup { font-size:7.8px; color:#285741; }
+.rank-table td { text-align:center; }
+.rank-table tbody tr:nth-child(even) { background:#f8faf7; }
+.rank-table .cut { border-left:1px solid var(--line); }
+.rank-table td.best { background:#dceee0; color:#155a3b; font-weight:750; }
+.rank-table td.incomplete { color:var(--warn); background:#f8eee7; font-weight:700; }
+.rank-table td.complete:not(.incomplete) { color:#536b60; }
+.blocks { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:10px; }
+.panel { min-width:0; padding:8px 9px; border-radius:7px; border:1px solid var(--line); }
+.panel p { margin:0 0 5px; color:var(--soft); font-size:9px; }
+.legend { display:flex; gap:9px; margin:0 0 3px; color:var(--soft); font-size:8.9px; }
+.legend i { display:inline-block; width:8px; height:5px; margin-right:3px; border-radius:2px; vertical-align:1px; }
+.a { background:var(--green); }
+.b { background:var(--purple); }
+.comparison { display:grid; grid-template-columns:89px 1fr; gap:3px; align-items:center; margin-bottom:3px; }
+.comparison strong { font-size:8.7px; }
+.comparison ul { margin:0; padding:0; list-style:none; }
+.comparison li { display:grid; grid-template-columns:minmax(0,1fr) 29px; align-items:center; gap:4px; height:8.5px; }
+.comparison .bar { display:block; border-radius:2px; height:4.5px; }
+.bar-number { text-align:right; font-size:8.3px; font-variant-numeric:tabular-nums; }
+.panel .takeaway { color:#174f3a; font-size:9px; margin-top:6px; font-weight:650; }
+.time-row { display:grid; grid-template-columns:88px minmax(0,1fr) 31px; gap:4px; height:14.2px; align-items:center; }
+.time-row strong,.time-row > span:last-child { font-size:8.7px; }
+.time-row > span:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+.track { display:block; height:5px; border-radius:2px; background:#eef3ec; }
+.track > span { display:block; height:100%; background:#759e83; border-radius:2px; }
+.panel .timing-note { margin-top:6px; }
+.notes { margin-top:9px; padding:6px 0 0; border-top:1px solid var(--line); color:#41564e; font-size:9.25px; line-height:1.3; }
+.notes p { margin:0 0 3px; }
+.notes p:last-child { margin-bottom:0; }
+.notes strong { color:#203d32; }
+@media screen and (max-width:610px) { .sheet { margin:0; } }
+@media print { body { background:#fff; } .sheet { margin:0; border:0; box-shadow:none; } }
+</style>
+</head>
+<body>
+<article class="sheet">
+  <header class="hero">
+    <div class="eyebrow">CFO COPILOT · NB02 Y NB03</div>
+    <h1>Clasificación de pronósticos</h1>
+    <p>Diez modelos, cuatro variables y horizontes de uno a cuatro trimestres.</p>
+  </header>
+  <p class="subline">Rango medio por tarea. Un valor menor indica una mejor posición.</p>
+  <table class="rank-table" aria-label="Rangos medios por modelo, métrica, protocolo e historia">
+    <colgroup><col class="model"><col span="5"><col class="count"><col span="5"></colgroup>
+    <thead><tr><th class="model-head" rowspan="2" scope="col">Modelo</th>
+      <th colspan="6" scope="colgroup">Protocolo A · Empresas conocidas</th>
+      <th class="group-b" colspan="5" scope="colgroup">Protocolo B · Rango MAE por historia</th></tr>
+    <tr><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">MASE</th><th scope="col">MAPE</th><th scope="col">R²<sub>OOS</sub></th><th scope="col">N</th>
+      <th class="cut" scope="col">8</th><th scope="col">12</th><th scope="col">20</th><th scope="col">40</th><th scope="col">Toda</th></tr></thead>
+    <tbody><tr><th scope="row">ETS</th><td class=" best">1,25</td><td class=" best">1,13</td><td class=" best">1,31</td><td class=" best">1,00</td><td class=" best">1,13</td><td class="complete">16</td><td class="cut best">2,13</td><td class=" best">2,19</td><td class=" best">1,50</td><td class=" best">1,69</td><td class=" best">1,25</td></tr>
+<tr><th scope="row">AutoARIMA</th><td class="">2,56</td><td class="">3,50</td><td class="">3,13</td><td class="">3,00</td><td class="">3,50</td><td class="complete">16</td><td class="cut">3,81</td><td class="">3,44</td><td class="">3,50</td><td class="">4,50</td><td class="">2,56</td></tr>
+<tr><th scope="row">Theta</th><td class="">2,56</td><td class="">2,00</td><td class="">2,31</td><td class="">3,00</td><td class="">2,00</td><td class="complete">16</td><td class="cut">4,56</td><td class="">4,38</td><td class="">4,06</td><td class="">2,13</td><td class="">2,56</td></tr>
+<tr><th scope="row">ARIMA congelado<sup>*</sup></th><td class="">4,88</td><td class="">4,38</td><td class="">4,69</td><td class="">5,00</td><td class="">4,38</td><td class="complete">16</td><td class="cut">4,38</td><td class="">4,44</td><td class="">5,25</td><td class="">4,00</td><td class="">4,88</td></tr>
+<tr><th scope="row">SNaive</th><td class="">5,81</td><td class="">6,44</td><td class="">5,63</td><td class="">5,88</td><td class="">6,44</td><td class="complete">16</td><td class="cut">2,94</td><td class="">3,19</td><td class="">3,81</td><td class="">4,94</td><td class="">5,81</td></tr>
+<tr><th scope="row">Naive</th><td class="">6,50</td><td class="">6,25</td><td class="">7,38</td><td class="">5,88</td><td class="">6,25</td><td class="complete">16</td><td class="cut">4,63</td><td class="">4,69</td><td class="">5,13</td><td class="">6,13</td><td class="">6,50</td></tr>
+<tr><th scope="row">SARIMAX univariado<sup>*</sup></th><td class="">7,25</td><td class="">7,00</td><td class="">7,06</td><td class="">7,25</td><td class="">7,00</td><td class="complete">16</td><td class="cut">9,13</td><td class="">8,69</td><td class="">8,31</td><td class="">8,19</td><td class="">7,25</td></tr>
+<tr><th scope="row">Drift</th><td class="">7,56</td><td class="">7,75</td><td class="">7,44</td><td class="">8,00</td><td class="">7,75</td><td class="complete">16</td><td class="cut">7,38</td><td class="">7,44</td><td class="">6,88</td><td class="">7,63</td><td class="">7,56</td></tr>
+<tr><th scope="row">SARIMAX registrado</th><td class="">8,19</td><td class="">7,88</td><td class="">7,63</td><td class="">9,75</td><td class="">7,88</td><td class="complete incomplete">14</td><td class="cut">9,88</td><td class="">9,94</td><td class="">9,13</td><td class="">7,56</td><td class="">8,19</td></tr>
+<tr><th scope="row">SNaive-G</th><td class="">8,44</td><td class="">8,69</td><td class="">8,44</td><td class="">6,25</td><td class="">8,69</td><td class="complete">16</td><td class="cut">6,19</td><td class="">6,63</td><td class="">7,44</td><td class="">8,25</td><td class="">8,44</td></tr></tbody>
+  </table>
+  <div class="blocks">
+    <section class="panel" aria-labelledby="caso">
+      <h2 id="caso">Ingresos a un trimestre</h2>
+      <div class="legend"><span><i class="a"></i>A</span><span><i class="b"></i>B · 8 trimestres</span><span>MAE × 100</span></div>
+      <div class="comparison"><strong>ETS</strong><ul><li><span class="bar a" style="width:37.991%"></span><span class="bar-number">4,95</span></li><li><span class="bar b" style="width:57.994%"></span><span class="bar-number">7,55</span></li></ul></div>
+<div class="comparison"><strong>SNaive-G</strong><ul><li><span class="bar a" style="width:44.084%"></span><span class="bar-number">5,74</span></li><li><span class="bar b" style="width:44.084%"></span><span class="bar-number">5,74</span></li></ul></div>
+<div class="comparison"><strong>ARIMA congelado<sup>*</sup></strong><ul><li><span class="bar a" style="width:46.209%"></span><span class="bar-number">6,02</span></li><li><span class="bar b" style="width:63.632%"></span><span class="bar-number">8,29</span></li></ul></div>
+<div class="comparison"><strong>SARIMAX univariado<sup>*</sup></strong><ul><li><span class="bar a" style="width:46.899%"></span><span class="bar-number">6,11</span></li><li><span class="bar b" style="width:100.000%"></span><span class="bar-number">13,02</span></li></ul></div>
+      <p class="takeaway">ETS: +52,7 % de MAE · R²<sub>OOS</sub> +0,377 → −0,256</p>
+    </section>
+    <section class="panel" aria-labelledby="tiempos">
+      <h2 id="tiempos">Tiempo de evaluación de NB03</h2>
+      <p>Corrida original, ambos protocolos y todas las variables. Minutos.</p>
+      <div class="time-row"><strong>Theta</strong><span class="track"><span style="width:10.362%"></span></span><span>8,31</span></div>
+<div class="time-row"><strong>ETS</strong><span class="track"><span style="width:15.578%"></span></span><span>12,49</span></div>
+<div class="time-row"><strong>ARIMA congelado</strong><span class="track"><span style="width:28.089%"></span></span><span>22,52</span></div>
+<div class="time-row"><strong>SARIMAX univariado</strong><span class="track"><span style="width:55.428%"></span></span><span>44,43</span></div>
+<div class="time-row"><strong>SARIMAX registrado</strong><span class="track"><span style="width:65.471%"></span></span><span>52,48</span></div>
+<div class="time-row"><strong>AutoARIMA</strong><span class="track"><span style="width:100.000%"></span></span><span>80,16</span></div>
+      <p class="timing-note">Los tiempos de los controles corresponden a las ventanas originales.</p>
+    </section>
+  </div>
+  <footer class="notes">
+    <p><strong>Evaluación.</strong> N indica tareas completas de 16 en A. MAPE solo abarca ingresos. Los empates comparten rango y los faltantes quedan al final. <strong>*</strong> Controles corregidos.</p>
+    <p><strong>Tiempos.</strong> NB02: 20:54 y 19:58 (mm:ss) por barrido conjunto. Repetición corregida: 86:05 y 61:00 (mm:ss) entre el primer y el último bloque guardado de cada barrido.</p>
+    <p><strong>Equipo registrado.</strong> 6 núcleos, 12 hilos, 63,7 GiB de RAM y RTX A4000 Laptop GPU instalada. Sin medición de uso de GPU, memoria pico o tiempo de ajuste aislado.</p>
+  </footer>
+</article>
+</body>
+</html>

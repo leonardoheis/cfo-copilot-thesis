@@ -1,5 +1,8 @@
 # Compiled output
 *.pdf
+# Vector artwork included by LaTeX
+!figuras/nb03/nb03_clasificacion_modelos.pdf
+!figuras/nb03/nb03_comparaciones_modelos.pdf
 
 # LaTeX build artifacts
 *.aux
