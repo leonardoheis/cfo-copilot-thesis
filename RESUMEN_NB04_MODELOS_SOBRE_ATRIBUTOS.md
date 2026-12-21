@@ -62,7 +62,14 @@ NB05, NB06 y NB07 agregarán sus modelos a esta sección, y NB08 la cerrará con
 
 Los rangos medios cambian al agregar modelos: el ETS pasa de 1,25 a 2,19 con los mismos pronósticos. Este cambio todavía no tiene *commit*.
 
-### 3.4 Terminología
+### 3.4 Límite nuevo: cifras reexpresadas (3.7.8)
+
+El panel toma cada trimestre de la última presentación ante la SEC, así que parte de la historia incluye correcciones posteriores al origen del pronóstico (IBM 2021, AT&T 2022, pensiones de 2017). El párrafo nuevo dice cuánto ocurre (cerca del 5 % de los trimestres, 14 empresas, 13 % de las filas de prueba) y qué cambia al excluirlo:
+
+- De uno a tres trimestres, ninguna conclusión cambia.
+- A un año, LightGBM conserva la ventaja en el resultado operativo, la pierde en el EBITDA y la gana en el flujo de caja libre. La frase sobre el «avance parcial» de 3.7.1 ahora lo advierte.
+
+### 3.5 Terminología
 
 Se unificaron estos términos, también en las secciones de NB02 y NB03:
 
@@ -85,7 +92,7 @@ Se unificaron estos términos, también en las secciones de NB02 y NB03:
 ## 5. Verificación
 
 - Recalculado desde los registros guardados y coincidente con el texto: los MAE, T1 y T2, las ablaciones, la comparación con el ETS por historia, y la cobertura y el ancho de los intervalos del 80 %. Los demás números provienen de la nota de resultados.
-- Compilación: 127 páginas, sin referencias ni citas indefinidas. Los tres cuadros desbordados son URL de la bibliografía, como antes.
+- Compilación: 128 páginas, sin referencias ni citas indefinidas. Los tres cuadros desbordados son URL de la bibliografía, como antes.
 
 ## 6. Para revisar
 
