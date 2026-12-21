@@ -24,7 +24,7 @@
 \usepackage{csquotes}
 \usepackage[backend=biber,style=apa,sorting=nyt]{biblatex}
 \addbibresource{references.bib}
-\graphicspath{{figuras/eda/}{figuras/nb02/}{figuras/nb03/}}
+\graphicspath{{figuras/eda/}{figuras/nb02/}{figuras/nb03/}{figuras/nb04/}}
 % Column names such as revenue\_usd\_m may break after an underscore.
 \let\UnderscoreOriginal\_
 \renewcommand{\_}{\UnderscoreOriginal\allowbreak}
@@ -562,9 +562,9 @@ NB10 & Preguntas y respuestas con IA generativa sobre los pronósticos \\
 \end{tabular}
 \end{table}
 
-NB00, NB01 y NB02 tienen un criterio de salida explícito, verificado con aserciones dentro del propio notebook; no se avanza a la etapa siguiente mientras no se cumpla. El de NB03 compara un modelo con una referencia, y admite en su lugar una razón documentada de por qué no la supera (Sección~\ref{sec:met-nb03}).
+NB00, NB01 y NB02 tienen un criterio de salida explícito, verificado con aserciones dentro del propio notebook; no se avanza a la etapa siguiente mientras no se cumpla. El de NB03 compara un modelo con una referencia, y admite en su lugar una razón documentada de por qué no la supera (Sección~\ref{sec:met-nb03}). El de NB04 pide dos mediciones, cualquiera sea su resultado (Sección~\ref{sec:met-nb04}).
 
-Este capítulo describe los métodos de las etapas ya ejecutadas, NB00 a NB02; sus resultados se presentan en el Capítulo~\ref{cap:resultados}. Las etapas siguientes se incorporarán con la misma estructura: método en este capítulo y resultados en el siguiente.
+Este capítulo describe los métodos de las etapas ya ejecutadas, NB00 a NB04; sus resultados se presentan en el Capítulo~\ref{cap:resultados}. Las etapas siguientes se incorporarán con la misma estructura: método en este capítulo y resultados en el siguiente.
 
 La lógica de cada etapa no está escrita en los notebooks, sino en servicios de la aplicación (\texttt{src/app/data} y \texttt{src/app/services}) que se inyectan mediante un contenedor de dependencias. Los notebooks solo orquestan: cargan los datos, invocan los servicios y registran los resultados. Así, cada regla queda cubierta por pruebas automatizadas, y todos los artefactos (tablas, figuras, datasets y reportes) se registran en Weights~\&~Biases para que cada corrida sea trazable.
 
@@ -821,7 +821,7 @@ NB02 fija cómo se evalúa todo modelo del trabajo. Un modelo solo aporta sus pr
 
 \paragraph{Métricas.} El MASE sigue la definición de \textcite{hyndman2006another}: el error de pronóstico se divide por el error absoluto medio, dentro de la muestra, del pronóstico Seasonal naive con período 4, calculado por empresa sobre los trimestres de entrenamiento de cada origen. Se calcula en el propio arnés y no con bibliotecas como sktime, que operan sobre una única serie: aquí cada una de las 60 empresas tiene su propia escala en cada uno de los 16 orígenes, y para los objetivos con signo la escala depende de los ingresos de los últimos cuatro trimestres en cada origen. El $R^2$ se informa solo fuera de la muestra, frente a la referencia a superar \parencite{campbell2008predicting}: el $R^2$ habitual, que compara con la media, alcanza 0{,}98 en los ingresos para un pronóstico Seasonal naive, porque mide la diferencia de tamaño entre empresas y no la calidad del pronóstico. Un divisor nulo deja la métrica indefinida, nunca infinita.
 
-\paragraph{Sin conjunto de validación.} Los modelos sin hiperparámetros que elegir con datos de validación (los pronósticos de referencia, la regresión lineal y los modelos estadísticos de NB03, que eligen su especificación dentro de la muestra por el AICc) se entrenan con todas las filas disponibles en cada origen, sin conjunto de validación: no tienen nada que seleccionar fuera de la muestra, y el diseño de origen móvil ya mantiene fuera de la muestra los trimestres de prueba \parencite{hyndman2021fpp,tashman2000outofsample}. En una serie temporal, la validación debe estar formada por los trimestres de entrenamiento más recientes, de modo que reservarla retiraría justamente las observaciones más cercanas al pronóstico: en el primer origen de prueba (2022-Q2), una validación de cuatro trimestres ocultaría al modelo el alza inflacionaria de 2021--22, el régimen que está por pronosticar. Los modelos que sí se ajustan (LightGBM, LSTM) eligen su configuración sobre los últimos trimestres de entrenamiento y luego se reentrenan con todas las filas de entrenamiento, de manera que los datos de validación informan la elección sin perderse para el modelo final.
+\paragraph{Sin conjunto de validación.} Los modelos sin hiperparámetros que elegir con datos de validación (los pronósticos de referencia y los modelos estadísticos de NB03, que eligen su especificación dentro de la muestra por el AICc) se entrenan con todas las filas disponibles en cada origen, sin conjunto de validación: no tienen nada que seleccionar fuera de la muestra, y el diseño de origen móvil ya mantiene fuera de la muestra los trimestres de prueba \parencite{hyndman2021fpp,tashman2000outofsample}. En una serie temporal, la validación debe estar formada por los trimestres de entrenamiento más recientes, de modo que reservarla retiraría justamente las observaciones más cercanas al pronóstico: en el primer origen de prueba (2022-Q2), una validación de cuatro trimestres ocultaría al modelo el alza inflacionaria de 2021--22, el régimen que está por pronosticar. Los modelos que sí se ajustan (LightGBM, Ridge, ElasticNet y LSTM) eligen su configuración sobre los últimos trimestres de entrenamiento y luego se reentrenan con todas las filas de entrenamiento, de manera que los datos de validación informan la elección sin perderse para el modelo final.
 
 \paragraph{Intervalos de predicción.} Se calibran por predicción conforme a los niveles de 80, 90 y 95\,\% \parencite{vovk2005algorithmic}. En el Protocolo A, cada error se divide por la escala del MASE de su empresa, de modo que el ancho del intervalo sigue la volatilidad de cada empresa (predicción conforme ponderada localmente, \parencite{lei2018distribution}): sin esa normalización, un único ancho serviría a las 60 empresas, cuyo error de referencia en $h = 1$ difiere entre 4,7 y 6,1 veces entre los percentiles 10 y 90. La calibración usa solo errores cuya fecha objetivo es igual o anterior al origen, de los últimos 12 orígenes, y la cobertura se corrige de forma adaptativa \parencite{gibbs2021aci}, con paso 0{,}2. En el Protocolo B, el intervalo se centra en la predicción del modelo entrenado sin la empresa, y su ancho se calibra con los errores de las demás empresas excluidas, bajo la misma regla temporal: el \textit{jackknife} \parencite{barber2021jackknife}. Se descartó el \textit{jackknife+} porque centra el intervalo en modelos que sí vieron a la empresa evaluada, y un \textit{bootstrap} porque añade ajustes sin aportar garantía de cobertura; el \textit{bootstrap} se reserva para el intervalo de confianza de la media y para el conjunto de confianza de modelos. Como el \textit{jackknife} no garantiza la cobertura en el peor caso, la cobertura se mide por nivel, sector e historia disponible. La escala propia de una empresa nueva descansa en uno a cuatro errores cuando $H = 8$, por lo que se combina con la mediana de sus pares del sector mediante ponderación de credibilidad \parencite{buhlmann2005credibility}: los pares cuentan como ocho errores, un valor fijado antes de medir su efecto. No se usa MAPIE \parencite{taquet2022mapie}: sus regresores reajustan un estimador de scikit-learn sobre sus propias particiones y toman los residuos en el espacio del objetivo, mientras que los errores del arnés provienen de sus propios reajustes en cada origen y existen solo en la escala común; el arnés calcula por sí mismo el cuantil conforme y la corrección adaptativa.
 
@@ -856,11 +856,30 @@ NB03 compara los pronósticos de referencia con el suavizado exponencial (ETS), 
 
 \paragraph{Criterio de salida.} En el Protocolo A, con $h = 1$ y para cada variable, se compara el MAE agregado del SARIMAX con el del Seasonal naive mediante la prueba de Diebold--Mariano con la corrección de Harvey, Leybourne y Newbold (Sección~\ref{sec:arnes}). El SARIMAX supera al Seasonal naive cuando su MAE es menor y el valor $p$ unilateral es inferior a 0{,}05. En los ingresos se compara además con su referencia a superar, el Seasonal naive with growth. Este criterio, los modelos, las variables y la regla de viabilidad se fijaron antes de evaluar las filas de prueba; las demás comparaciones entre pares de modelos son descriptivas.
 
+\section{Modelos sobre atributos (NB04)}
+\label{sec:met-nb04}
+
+NB04 evalúa tres modelos de aprendizaje automático sobre los atributos de la Sección~\ref{sec:fe}. El primero es LightGBM 4.7.0 \parencite{ke2017lightgbm}, que suma árboles de decisión ajustados en secuencia (\textit{gradient boosting}). Los otros dos son regresiones lineales regularizadas de scikit-learn 1.7.1 \parencite{pedregosa2011scikit}: Ridge, que penaliza los coeficientes grandes \parencite{hoerl1970ridge}, y ElasticNet, que además puede anularlos \parencite{zou2005elasticnet}. Los tres se evalúan con el arnés de la Sección~\ref{sec:arnes}, en su versión \texttt{nb02-v1.3.0} y sin cambios. El criterio de salida exige dos mediciones: comparar el LightGBM ajustado con todas las empresas con uno por empresa, y volver a medir el aporte de las variables macroeconómicas con 60 empresas. Una respuesta negativa, con su evidencia, también lo cumple.
+
+\paragraph{Un modelo para las 60 empresas.} A diferencia de los modelos de NB03, cada ajuste usa las filas de todas las empresas a la vez. \textcite{monteromanso2021global} muestran que un modelo global de este tipo puede producir los mismos pronósticos que un conjunto de modelos locales, sin suponer que las series se parezcan. La estrategia es directa: cada horizonte tiene su propio ajuste \parencite{bentaieb2012multistep}. El objetivo es el cambio transformado de la Sección~\ref{sec:fe}: el residuo frente al Seasonal naive en los ingresos y el cambio interanual escalado por ingresos en las otras tres variables. En el Protocolo B, la empresa excluida no interviene ni en el ajuste ni en la elección de la configuración: sus últimos $H$ trimestres solo entran como atributos al pronosticarla.
+
+\paragraph{Atributos.} Se usan los atributos de NB01 con dos cambios. El régimen de estacionalidad se retira en los dos protocolos, porque se calcula con la historia completa de cada empresa, trimestres de prueba incluidos. En su lugar se agrega el \emph{ancla ingenua}: el pronóstico Naive, expresado en la misma transformación que el objetivo. Los demás atributos son crecimientos interanuales y no permiten reconstruir ese pronóstico, que es la referencia a superar del resultado operativo y el EBITDA en $h = 1$. El \emph{ticker} no es un atributo, porque una empresa nueva no tendría uno conocido. Quedan 30 atributos.
+
+\paragraph{Valores faltantes.} Un modelo se entrena con toda fila cuyo objetivo se conoce, aunque le falten atributos. Exigir filas completas habría excluido a UnitedHealth y Union Pacific, que nunca informan el margen bruto, y habría dejado sin pronóstico a toda empresa nueva con $H = 8$. LightGBM recibe los valores faltantes sin cambios. Los modelos lineales reciben la mediana de las filas de entrenamiento de ese origen.
+
+\paragraph{Configuración.} En cada origen, los últimos cuatro trimestres de entrenamiento eligen la configuración por su MAE, y el modelo se reajusta después con todas las filas de entrenamiento (Sección~\ref{sec:arnes}). Los valores entre los que eligen los modelos están en un archivo versionado y se justificaron uno por uno antes de conocer cualquier error de prueba. LightGBM se entrena con pérdida absoluta, la misma métrica con la que se evalúa, y una tasa de aprendizaje fija de 0,05: una tasa pequeña con más árboles es más precisa y ambas se compensan, por lo que se fija la tasa y el número de árboles (25, 50, 100, 200 o 400) se elige sobre los trimestres de validación, una forma de parada temprana \parencite{friedman2001greedy,hastie2009elements}. Elige además entre 7 y 31 hojas: de 4 a 8 funcionan bien en \textit{boosting} \parencite{hastie2009elements}, y 31 es el valor por defecto de la biblioteca. Un factor $\lambda \in \{0{,}25;\ 0{,}5;\ 0{,}75;\ 1\}$ multiplica su pronóstico y, cuando es menor que 1, lo acerca al de su referencia. Es un diseño propio de esta tesis, emparentado con la combinación de pronósticos \parencite{bates1969combination,clark2009combining}. Ridge elige su penalización entre 15 valores en escala logarítmica, de 0,01 a 100\,000, y ElasticNet la proporción L1 y la penalización sobre la trayectoria de glmnet \parencite{friedman2010glmnet}.
+
+\paragraph{Comprobación de la grilla.} La grilla de LightGBM fija la tasa de aprendizaje, el tamaño mínimo de hoja, los muestreos y las penalizaciones. Para saber si eso cuesta precisión, se comparó una sola vez con una búsqueda de 50 ensayos de Optuna en cada origen \parencite{akiba2019optuna}, solo con trimestres hasta 2017 y antes de calcular ningún error de calibración o de prueba. En $h = 1$, Optuna tuvo menor error en una de las cuatro variables (los ingresos, 0,0433 frente a 0,0436) y ninguna diferencia fue significativa tras la corrección de Holm, por lo que la grilla se mantuvo. La comprobación usa ocho orígenes y solo detecta diferencias grandes: indica que no se encontró una pérdida clara, no que la grilla sea óptima.
+
+\paragraph{Dos hipótesis registradas.} Antes de la corrida se fijaron dos pruebas sobre LightGBM, en el Protocolo A con $h = 1$ y en las cuatro variables. La primera (T1) pregunta si el modelo conjunto supera a un LightGBM por empresa. La segunda (T2), si el modelo con variables macroeconómicas supera al mismo modelo sin ellas. Ambas usan la prueba de Diebold--Mariano unilateral de la Sección~\ref{sec:arnes}, con la corrección de Holm \parencite{holm1979simple} sobre las cuatro variables, al 5\,\%. El modelo por empresa recibe una ventaja deliberada: puede usar hojas más pequeñas, porque dispone de 27 a 75 filas, y su configuración se elige con las filas de validación de las 60 empresas. Las demás comparaciones de NB04 son descriptivas y sus valores $p$ no están corregidos.
+
+\paragraph{Variantes.} Para explicar los resultados, LightGBM y Ridge se repiten en el Protocolo A cambiando una sola cosa por vez: las empresas que comparten modelo (las del mismo sector, las de volatilidad parecida o cada una por separado), un grupo de atributos retirado, y la transformación de los ingresos. Un placebo asigna a cada trimestre las variables macroeconómicas de otro trimestre al azar, con cinco órdenes distintos. Como la macroeconomía tiene un solo valor por trimestre para todas las empresas, puede actuar como una etiqueta de fecha: si el orden real no es mejor que el azaroso, no hay un efecto económico. Ninguna variante reemplaza a un modelo registrado, porque elegirla por su error de prueba sería seleccionar con los datos de prueba.
+
 % =============================================================
 \chapter{Experimentos y resultados}
 \label{cap:resultados}
 
-Este capítulo presenta los resultados de cada Jupyter notebook en el orden de ejecución. Por ahora cubre NB00 y NB01, ejecutados el 30 de octubre de 2026 sobre el conjunto de datos corregido (Sección~\ref{sec:problemas-scraper}), NB02, ejecutado el 17 de noviembre, y NB03, ejecutado el 8 de diciembre, con una repetición selectiva de los dos controles el 10 y el 12 de diciembre. Se analizan las cuatro variables del plan de trabajo: ingresos (\texttt{revenue\_usd\_m}), resultado operativo (\texttt{operating\_income\_usd\_m}), EBITDA (\texttt{ebitda\_usd\_m}) y flujo de caja libre (\texttt{free\_cash\_flow\_usd\_m}), todas en millones de USD por trimestre. Las figuras muestran los ingresos, que son la variable principal. Las tablas comparan las cuatro.
+Este capítulo presenta los resultados de cada Jupyter notebook en el orden de ejecución. Por ahora cubre NB00 y NB01, ejecutados el 30 de octubre de 2026 sobre el conjunto de datos corregido (Sección~\ref{sec:problemas-scraper}), NB02, ejecutado el 17 de noviembre, y NB03, ejecutado el 8 de diciembre, con una repetición selectiva de los dos controles el 10 y el 12 de diciembre, y NB04, cuya corrida completa terminó el 21 de diciembre. Se analizan las cuatro variables del plan de trabajo: ingresos (\texttt{revenue\_usd\_m}), resultado operativo (\texttt{operating\_income\_usd\_m}), EBITDA (\texttt{ebitda\_usd\_m}) y flujo de caja libre (\texttt{free\_cash\_flow\_usd\_m}), todas en millones de USD por trimestre. Las figuras muestran los ingresos, que son la variable principal. Las tablas comparan las cuatro.
 
 \section{NB00: consolidación del dataset}
 \label{sec:res-nb00}
@@ -1422,7 +1441,7 @@ B, toda la historia & 81,0 (79,6--83,8) & 90,2 (88,9--92,5) & 94,9 (94,2--96,6) 
 \label{fig:cobertura-nb02}
 \end{figure}
 
-Por sector, las diez celdas más alejadas de su nivel quedan entre 15 y 17,5 puntos por debajo; nueve están al 80\,\% (entre 62,5 y 64,6\,\%). Nueve de las diez son de Materials (flujo de caja libre y resultado operativo) y Utilities (ingresos): tres empresas y 48 filas cada uno, de modo que un trimestre fallado mueve la cobertura unos 2 puntos, y el Protocolo A muestra los mismos sectores con la misma profundidad. La décima, los ingresos de Technology, es distinta: un cambio de régimen y no ruido. Con $H = 20$ y al 80\,\%, en 2022--2024 fallaban unas 2 de sus 9 empresas por trimestre, lo que un intervalo del 80\,\% admite, y desde 2025-Q1 hasta 2026-Q1 fallan entre 6 y 7, encabezadas por Oracle, Microsoft, Cisco y Texas Instruments: su crecimiento se aceleró en 2025, el SNaive no incorpora crecimiento, y un intervalo calibrado con todos los sectores en trimestres más tranquilos no sigue el cambio de uno solo. Es el costo de no calibrar por sector, que habría dejado unos 100 errores por sector para calibrar; los atributos de crecimiento de NB04 pondrán a prueba si un modelo cubre ese régimen.
+Por sector, las diez celdas más alejadas de su nivel quedan entre 15 y 17,5 puntos por debajo; nueve están al 80\,\% (entre 62,5 y 64,6\,\%). Nueve de las diez son de Materials (flujo de caja libre y resultado operativo) y Utilities (ingresos): tres empresas y 48 filas cada uno, de modo que un trimestre fallado mueve la cobertura unos 2 puntos, y el Protocolo A muestra los mismos sectores con la misma profundidad. La décima, los ingresos de Technology, es distinta: un cambio de régimen y no ruido. Con $H = 20$ y al 80\,\%, en 2022--2024 fallaban unas 2 de sus 9 empresas por trimestre, lo que un intervalo del 80\,\% admite, y desde 2025-Q1 hasta 2026-Q1 fallan entre 6 y 7, encabezadas por Oracle, Microsoft, Cisco y Texas Instruments: su crecimiento se aceleró en 2025, el SNaive no incorpora crecimiento, y un intervalo calibrado con todos los sectores en trimestres más tranquilos no sigue el cambio de uno solo. Es el costo de no calibrar por sector, que habría dejado unos 100 errores por sector para calibrar; los atributos de crecimiento de NB04 ponen a prueba si un modelo cubre ese régimen (Sección~\ref{sec:intervalos-nb04}).
 
 \subsection{Historia disponible}
 \label{sec:res-nb02-historia}
@@ -1436,7 +1455,7 @@ Por sector, las diez celdas más alejadas de su nivel quedan entre 15 y 17,5 pun
 
 \textbf{Resultado.} El Drift es la única referencia cuyo pronóstico depende de la historia disponible; las demás leen como máximo los últimos cinco trimestres, y sus líneas son planas por construcción (Figura~\ref{fig:error-historia}). En los ingresos con $h = 4$, su MAE baja de 0,131 con 8 trimestres a 0,118 con 12, 0,097 con 20 y 0,091 con 40, y sube a 0,095 con toda la historia: una historia corta vuelve ruidosa la tendencia, y los trimestres más antiguos la desvían un poco. Para una empresa nueva con dos años de historia, el Drift es la peor referencia en los cuatro horizontes. Esa es la prueba de NB06: un modelo fundacional que pronostica sin entrenarse debe superar al Seasonal naive con $H = 8$, donde los métodos que estiman una tendencia tienen menos información.
 
-\paragraph{Implicaciones para los modelos.} La Tabla~\ref{tab:referencia} fija, para cada variable y horizonte, la referencia que NB03 a NB08 deben superar, con la prueba de Diebold--Mariano como juez. Queda una decisión abierta para NB04, que se tomará antes de evaluar cualquier modelo: el Protocolo A escala cada empresa con toda su historia hasta el origen, y una ventana reciente (por ejemplo, los últimos 20 trimestres) podría dar intervalos más angostos con la misma cobertura, como sugieren los resultados del Protocolo B.
+\paragraph{Implicaciones para los modelos.} La Tabla~\ref{tab:referencia} fija, para cada variable y horizonte, la referencia que NB03 a NB08 deben superar, con la prueba de Diebold--Mariano como juez. El Protocolo A escala cada empresa con toda su historia hasta el origen, y una ventana reciente (por ejemplo, los últimos 20 trimestres) podría dar intervalos más angostos con la misma cobertura, como sugieren los resultados del Protocolo B. Antes de evaluar NB04 se decidió conservar la historia completa: el indicio a favor de una ventana más corta proviene de resultados de prueba, y cambiarla obligaría a reajustar todos los modelos de NB02 y NB03.
 
 \section{NB03: modelos estadísticos}
 \label{sec:res-nb03}
@@ -1488,7 +1507,7 @@ SNaive                        & 9,06 & 1,63 & 1,64 & 2,00 & 9,06 & 1,70 & 1,72 &
 
 Entre los tres modelos automáticos las diferencias son menores. El ETS supera al Theta con significancia en los ingresos y el flujo de caja libre ($p = 0{,}017$ y $0{,}025$), y al AutoARIMA solo en el flujo de caja libre ($p = 0{,}040$); el Theta y el AutoARIMA no se distinguen. El ETS es el único modelo al que ningún otro supera con significancia. Estas comparaciones entre pares son descriptivas: cada tabla de NB03 contiene 90 pruebas, y solo la del criterio de salida se fijó de antemano. Una corrección por comparaciones múltiples eliminaría los resultados más débiles ($p$ entre 0,01 y 0,05), pero no los principales: el ETS frente a las referencias y frente al orden congelado tiene $p \le 0{,}005$ en la mayoría de las variables.
 
-En $h = 4$ ningún modelo supera al SNaive con significancia en ninguna variable (el ETS tiene $p = 0{,}29$; $0{,}27$; $0{,}22$ y $0{,}35$). La razón está en el propio SNaive: en $h = 4$ el trimestre pronosticado es el mismo trimestre un año después del origen, de modo que el SNaive repite el trimestre del origen, el dato más reciente disponible. En $h = 1$, en cambio, repite un trimestre de hace tres trimestres, mientras que el ETS usa el más reciente. La ventaja de los modelos es la información más nueva, y en $h = 4$ el SNaive también la tiene. Esto responde a la comprobación anunciada para el pronóstico iterado (Sección~\ref{sec:met-nb03}): el error del ETS en los ingresos crece 1,78 veces de $h = 1$ a $h = 4$ y el del SNaive no crece, pero el del SNaive es plano por construcción, de modo que no es una señal de mala especificación. Si un modelo directo pronostica mejor a un año es la pregunta de NB04.
+En $h = 4$ ningún modelo supera al SNaive con significancia en ninguna variable (el ETS tiene $p = 0{,}29$; $0{,}27$; $0{,}22$ y $0{,}35$). La razón está en el propio SNaive: en $h = 4$ el trimestre pronosticado es el mismo trimestre un año después del origen, de modo que el SNaive repite el trimestre del origen, el dato más reciente disponible. En $h = 1$, en cambio, repite un trimestre de hace tres trimestres, mientras que el ETS usa el más reciente. La ventaja de los modelos es la información más nueva, y en $h = 4$ el SNaive también la tiene. Esto responde a la comprobación anunciada para el pronóstico iterado (Sección~\ref{sec:met-nb03}): el error del ETS en los ingresos crece 1,78 veces de $h = 1$ a $h = 4$ y el del SNaive no crece, pero el del SNaive es plano por construcción, de modo que no es una señal de mala especificación. Si un modelo directo pronostica mejor a un año es una de las preguntas de NB04 (Sección~\ref{sec:res-nb04}).
 
 \begin{figure}[H]
 \centering
@@ -1604,6 +1623,182 @@ En NB08 se compararán los modelos de NB02 a NB07 sobre observaciones comunes, p
 \caption{Comparación de NB02 y NB03. Diseño inspirado en \href{https://huggingface.co/spaces/TabArena/leaderboard}{TabArena}.}
 \label{fig:comparaciones-nb03}
 \end{figure}
+
+\section{NB04: modelos sobre atributos}
+\label{sec:res-nb04}
+
+La corrida completa de NB04 terminó el 21 de diciembre de 2026, sobre el congelamiento \texttt{thesis\_2026-10-30}, con el \textit{commit} \texttt{81b7e7e}, el arnés \texttt{nb02-v1.3.0} y el identificador \texttt{run-5a974f3077d44be4\allowbreak b470fc4f7446a8f7}. Cada modelo registrado aporta 45\,888 registros del Protocolo A y 229\,440 del B, sin ningún pronóstico faltante. Una segunda ejecución de todo el Protocolo A, y de los ingresos con $h = 1$ en el Protocolo B, reprodujo sus 1\,786\,800 registros valor a valor. Todos los ajustes de ElasticNet convergieron, y ningún pronóstico quedó fuera de escala como los tres del SARIMAX en NB03. Como en las secciones anteriores, las tablas expresan los errores en la escala común multiplicada por 100 y el texto en la escala común.
+
+\subsection{Error por variable y horizonte}
+
+\begin{table}[H]
+\centering
+\caption{MAE agregado de los modelos de NB04, de la referencia a superar y del ETS de NB03 (Protocolo A, escala común $\times 100$). En negrita, el menor de cada fila.}
+\label{tab:mae-nb04}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Variable & $h$ & Referencia & ETS & LightGBM & Ridge & ElasticNet \\
+\midrule
+Ingresos            & 1 & 5,74 & 4,95 & \textbf{4,77} & 5,22 & 5,17 \\
+                    & 2 & 8,06 & \textbf{6,55} & 6,88 & 7,20 & 6,85 \\
+                    & 3 & 9,06 & \textbf{7,68} & 8,23 & 9,54 & 8,79 \\
+                    & 4 & 9,06 & \textbf{8,81} & 9,34 & 10,32 & 9,52 \\
+\addlinespace
+Resultado operativo & 1 & 1,50 & \textbf{1,21} & \textbf{1,21} & 1,35 & 1,33 \\
+                    & 2 & 1,65 & \textbf{1,37} & 1,39 & 1,46 & 1,44 \\
+                    & 3 & 1,67 & \textbf{1,51} & \textbf{1,51} & 1,58 & 1,57 \\
+                    & 4 & 1,70 & 1,66 & \textbf{1,61} & 1,67 & 1,67 \\
+\addlinespace
+EBITDA              & 1 & 1,50 & 1,23 & \textbf{1,22} & 1,35 & 1,34 \\
+                    & 2 & 1,67 & 1,41 & \textbf{1,40} & 1,47 & 1,46 \\
+                    & 3 & 1,69 & 1,55 & \textbf{1,50} & 1,60 & 1,60 \\
+                    & 4 & 1,71 & 1,68 & \textbf{1,62} & 1,69 & 1,72 \\
+\addlinespace
+Flujo de caja libre & 1 & 2,00 & \textbf{1,76} & \textbf{1,76} & 1,80 & 1,81 \\
+                    & 2 & 2,03 & \textbf{1,88} & 1,90 & 1,90 & 1,91 \\
+                    & 3 & 2,06 & 1,98 & \textbf{1,92} & 1,94 & \textbf{1,92} \\
+                    & 4 & 2,09 & 2,07 & 2,04 & \textbf{2,00} & 2,02 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Resultado.} LightGBM es el mejor de los tres modelos nuevos en $h = 1$ en las cuatro variables (Tabla~\ref{tab:mae-nb04}). Supera a la referencia con significancia en 13 de las 16 combinaciones de variable y horizonte ($p < 0{,}05$); las excepciones son los ingresos en $h = 3$ y 4 y el flujo de caja libre en $h = 4$. La ventaja es amplia: en $h = 1$ solo es peor que el SNaive en 3 de las 60 empresas en los ingresos y en 6 en cada una de las otras variables.
+
+Frente al ETS, en cambio, empata. Las diferencias van de $-3{,}9$ a $+7{,}2$\,\%, y solo una de las 16 es significativa (el EBITDA en $h = 4$, $p = 0{,}049$), aproximadamente lo que produciría el azar. Un modelo de aprendizaje automático con 30 atributos y 60 empresas no mejora, con la historia completa, a un suavizado exponencial ajustado empresa por empresa. Los modelos lineales quedan por detrás del ETS en $h = 1$, entre un 4 y un 12\,\%, salvo en el flujo de caja libre, donde la distancia es del 2 al 3\,\%.
+
+A un año, donde ningún modelo de NB03 superó al SNaive con significancia, hay un avance parcial: LightGBM supera a la referencia en el resultado operativo ($p = 0{,}010$) y el EBITDA ($p = 0{,}017$). Los ingresos siguen sin resolverse, y en $h = 4$ ninguno de los tres modelos mejora al SNaive.
+
+\subsection{Las dos hipótesis registradas}
+
+\begin{table}[H]
+\centering
+\caption{Hipótesis registradas de NB04: MAE de LightGBM y de su variante, Protocolo A, $h = 1$ (escala común $\times 100$). $p$: prueba de Diebold--Mariano unilateral a favor del modelo registrado, con la corrección de Holm sobre las cuatro variables.}
+\label{tab:hipotesis-nb04}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{T1: un modelo por empresa} & \multicolumn{2}{c}{T2: sin macroeconomía} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Variable & LightGBM & MAE & $p$ & MAE & $p$ \\
+\midrule
+Ingresos            & 4,77 & 5,22 & 0,0015 & 4,79 & 1,0 \\
+Resultado operativo & 1,21 & 1,36 & 0,0015 & 1,20 & 1,0 \\
+EBITDA              & 1,22 & 1,35 & 0,0015 & 1,21 & 1,0 \\
+Flujo de caja libre & 1,76 & 1,92 & 0,0012 & 1,77 & 1,0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Resultado.} El criterio de salida se cumple, con una respuesta positiva y una negativa (Tabla~\ref{tab:hipotesis-nb04}).
+
+\paragraph{T1. Un modelo conjunto pronostica mejor.} El LightGBM de cada empresa tiene un error entre un 9 y un 13\,\% mayor en las cuatro variables, pese a la ventaja que recibió. Una empresa aporta entre 27 y 75 filas, muy pocas para un modelo de árboles, y como los objetivos son crecimientos o proporciones de los ingresos, empresas de distinto tamaño son comparables. Importa más la cantidad de empresas que su parecido. Agruparlas por sector aumenta el error en las 16 combinaciones (entre un 0,7 y un 7,3\,\%), y agruparlas por volatilidad no produce una diferencia clara (entre $-1{,}5$ y $+2{,}3$\,\%).
+
+\paragraph{T2. Las variables macroeconómicas no mejoran el pronóstico.} Retirarlas cambia el MAE en torno a un 1\,\% o menos, sin significancia en ninguna variable. El placebo coincide: con los trimestres macroeconómicos en orden aleatorio, el MAE medio de los cinco órdenes cambia entre $-0{,}3$ y $+0{,}9$\,\%. Es el mismo resultado que NB03 obtuvo con tres variables y modelos por empresa, ahora con diez variables y un modelo capaz de aprender una sensibilidad distinta por sector. En los ingresos a tres y cuatro trimestres, además, retirarlas reduce el error de LightGBM un 7\,\% ($p = 0{,}043$ y $0{,}006$, comparaciones descriptivas). Una explicación posible, no comprobada, es que las 60 filas de un trimestre comparten un único valor macroeconómico y el modelo aprende patrones de períodos pasados que no se repiten.
+
+\subsection{Aporte de cada grupo de atributos}
+
+\begin{table}[H]
+\centering
+\caption{Cambio del MAE de LightGBM al retirar cada grupo de atributos (Protocolo A). Un valor positivo indica que el grupo ayuda. La última columna reúne las 16 combinaciones de variable y horizonte.}
+\label{tab:ablacion-nb04}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{$h = 1$} & \\
+\cmidrule(lr){2-5}
+Grupo retirado & Ingresos & Res. operativo & EBITDA & FCL & $h = 1$ a 4 \\
+\midrule
+Historia propia (L y R)   & $+6{,}7$\,\% & $+5{,}7$\,\% & $+5{,}1$\,\% & $+5{,}5$\,\% & $+0{,}2$ a $+10{,}8$\,\% \\
+Ancla ingenua             & $+9{,}4$\,\% & $+4{,}3$\,\% & $+3{,}6$\,\% & $+0{,}8$\,\% & $-0{,}8$ a $+9{,}4$\,\% \\
+Sector                    & $+0{,}6$\,\% & $+0{,}6$\,\% & $+1{,}0$\,\% & $+1{,}5$\,\% & $-1{,}0$ a $+1{,}6$\,\% \\
+Márgenes (M)              & $-0{,}8$\,\% & $+0{,}8$\,\% & $+0{,}3$\,\% & $+0{,}2$\,\% & $-0{,}8$ a $+1{,}1$\,\% \\
+Trimestre calendario (C)  & $-0{,}3$\,\% & $0{,}0$\,\%  & $+0{,}5$\,\% & $+1{,}1$\,\% & $-1{,}2$ a $+1{,}1$\,\% \\
+Banderas (F)              & $-0{,}5$\,\% & $-0{,}8$\,\% & $-0{,}4$\,\% & $+0{,}1$\,\% & $-2{,}5$ a $+1{,}1$\,\% \\
+Macroeconomía (X y XD)    & $+0{,}3$\,\% & $-0{,}5$\,\% & $-1{,}1$\,\% & $+0{,}5$\,\% & $-7{,}0$ a $+0{,}6$\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Resultado.} Dos grupos sostienen el pronóstico: la historia propia de la empresa y el ancla ingenua (Tabla~\ref{tab:ablacion-nb04}). Los demás mueven el error un 2,5\,\% o menos, salvo la macroeconomía en los ingresos. Esto responde a las hipótesis de la Sección~\ref{sec:decisiones}: retirar las banderas y el calendario en el resultado operativo y el flujo de caja libre no cambia el error de forma apreciable, y tampoco lo hace retirar los márgenes en el resultado operativo y el EBITDA.
+
+\paragraph{Transformación de los ingresos.} De las tres variantes logarítmicas, la elegida por defecto es la mejor en $h = 1$. A dos, tres y cuatro trimestres, el crecimiento interanual directo tiene un error menor (un 5,0, un 5,6 y un 9,5\,\%), y en $h = 4$ llega a 0,0845, por debajo del SNaive (0,0906). No se presenta como resultado de NB04: se observó sobre las filas de prueba, y adoptarlo ahora sería seleccionar con ellas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{nb04_shap_por_atributo_ingresos.png}
+\caption{Valores SHAP del ajuste final de LightGBM para los ingresos con $h = 1$, sobre las filas de entrenamiento, en puntos logarítmicos $\times 100$. Izquierda: cada punto es una empresa en un trimestre, y el color indica si el atributo es alto (rojo) o bajo (azul). Derecha: tamaño medio del efecto. \texttt{naive\_anchor} es el ancla ingenua.}
+\label{fig:shap-nb04}
+\end{figure}
+
+\paragraph{Qué mueve el pronóstico.} Los valores SHAP \parencite{lundberg2017shap,lundberg2020treeshap} reparten cada pronóstico entre los atributos. El ancla ingenua encabeza los ingresos (Figura~\ref{fig:shap-nb04}), el resultado operativo y el EBITDA; en el flujo de caja libre encabeza el crecimiento interanual con rezago 4. La macroeconomía representa entre el 13 y el 21\,\% del efecto total en los ingresos, según el sector, y entre el 4 y el 8\,\% en las demás variables. Mueve el pronóstico de los ingresos sin mejorarlo, porque la influencia de un atributo no equivale a su precisión. Los valores SHAP describen el modelo, no relaciones de causa y efecto.
+
+\subsection{Empresas con poca historia}
+\label{sec:historia-nb04}
+
+\begin{table}[H]
+\centering
+\caption{MAE de LightGBM y del ETS en $h = 1$ según los trimestres de historia de la empresa nueva (Protocolo B, escala común $\times 100$). En negrita, el menor de cada par.}
+\label{tab:historia-nb04}
+\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Variable & Modelo & $H = 8$ & 12 & 20 & 40 & Toda \\
+\midrule
+Ingresos            & LightGBM & \textbf{5,02} & \textbf{4,86} & \textbf{4,86} & \textbf{4,86} & \textbf{4,86} \\
+                    & ETS      & 7,55 & 6,67 & 5,36 & 5,04 & 4,95 \\
+\addlinespace
+Resultado operativo & LightGBM & \textbf{1,25} & \textbf{1,24} & \textbf{1,24} & 1,24 & 1,24 \\
+                    & ETS      & 1,34 & 1,34 & 1,26 & \textbf{1,23} & \textbf{1,21} \\
+\addlinespace
+EBITDA              & LightGBM & \textbf{1,26} & \textbf{1,25} & \textbf{1,25} & \textbf{1,25} & 1,25 \\
+                    & ETS      & 1,36 & 1,36 & 1,28 & 1,27 & \textbf{1,23} \\
+\addlinespace
+Flujo de caja libre & LightGBM & \textbf{1,79} & \textbf{1,77} & \textbf{1,77} & \textbf{1,77} & 1,77 \\
+                    & ETS      & 2,20 & 2,17 & 1,95 & 1,82 & \textbf{1,76} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Resultado.} Aquí está la ventaja del modelo conjunto. Con 8 o 12 trimestres de historia, el error de LightGBM es menor que el del ETS en las 32 combinaciones de variable, horizonte e historia, entre un 3,5 y un 33,5\,\%, y en 29 de ellas con $p < 0{,}05$. Con 20 trimestres es menor en 13 de 16, y con toda la historia en 6 de 16, ninguna con significancia. El ETS debe aprender una empresa a partir de sus pocos trimestres, mientras que LightGBM ya aprendió de las otras 59 (Tabla~\ref{tab:historia-nb04}). Esta comparación no estaba entre las hipótesis registradas: es evidencia descriptiva, aunque consistente.
+
+Doce trimestres bastan para completar todos los atributos, y desde ahí los pronósticos de LightGBM no cambian. Que el modelo nunca haya visto a la empresa cuesta poco: con toda la historia, su MAE en $h = 1$ es entre un 1 y un 3\,\% mayor que en el Protocolo A. La historia mínima viable, definida en la Sección~\ref{sec:met-nb03}, es de 8 trimestres en el resultado operativo, el EBITDA y el flujo de caja libre para los tres modelos, frente a 20, 40 y ninguna del ETS. En los ingresos es ``ninguna'', a causa de $h = 4$.
+
+\subsection{Intervalos de predicción}
+\label{sec:intervalos-nb04}
+
+En $h = 1$ la cobertura de los tres modelos queda cerca de la nominal, entre 80 y 81\,\% al 80\,\% y entre 95 y 96\,\% al 95\,\%. Los ingresos cubren de más desde $h = 2$ (entre 83 y 87\,\% al 80\,\%), como en NB03 y con la misma causa posible. El ancho medio del intervalo del 80\,\% en los ingresos con $h = 1$ es de 0,182 para LightGBM y 0,177 para el ETS. Una historia más larga no estrecha los intervalos: entre $H = 8$ y toda la historia, el ancho mediano baja en solo 59 de 144 combinaciones.
+
+Los atributos de crecimiento ayudan en el cambio de régimen de Technology que NB02 dejó planteado, pero no lo resuelven. En los dos últimos orígenes del Protocolo A, los intervalos del 80\,\% de LightGBM contuvieron 5 de los 9 valores de ingresos del sector, frente a 4 de 9 del SNaive.
+
+\subsection{Error por sector}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{nb04_mae_por_sector_ingresos.png}
+\caption{MAE de los ingresos por sector (filas) y horizonte (columnas) de los tres modelos de NB04, Protocolo A, en la escala común. Los tonos oscuros indican un MAE menor.}
+\label{fig:mae-sector-nb04}
+\end{figure}
+
+Energy es el sector más difícil para los tres modelos en todos los horizontes (Figura~\ref{fig:mae-sector-nb04}), y allí el error de LightGBM en $h = 1$ es un 24\,\% mayor que el del ETS. No explica por sí solo el resultado a un año: sin ese sector, LightGBM obtiene 0,0839 en $h = 4$ y el SNaive 0,0853, una diferencia no significativa ($p = 0{,}42$). Frente al ETS, LightGBM gana sobre todo en Consumer Cyclical ($-22$\,\%) y Communication Services ($-21$\,\%). Los sectores reúnen pocas empresas, de modo que estas diferencias son indicios para NB08.
+
+\subsection{CatBoost: por qué no se usa}
+\label{sec:catboost}
+
+CatBoost \parencite{prokhorenkova2018catboost} es otra implementación del \textit{gradient boosting} sobre árboles. Antes de la corrida se decidió no incluirlo entre los modelos registrados y se fijó una regla de dos condiciones para incorporarlo. La primera, que LightGBM superara a los dos modelos lineales en al menos una variable con $h = 1$, se cumplió: lo hizo en los ingresos, el resultado operativo y el EBITDA ($p < 0{,}001$), y no en el flujo de caja libre ($p = 0{,}088$ frente a Ridge y $0{,}081$ frente a ElasticNet). La segunda, que CatBoost superara a LightGBM en los orígenes de calibración, no se evaluó. CatBoost queda fuera de este trabajo por tres razones:
+\begin{enumerate}
+  \item No respondería una pregunta de la tesis. NB04 ya muestra que los árboles superan a los modelos lineales y que, con la historia completa, empatan con el ETS. Un segundo modelo de la misma familia compararía dos bibliotecas, no dos enfoques.
+  \item Una de sus dos novedades es el tratamiento de las variables categóricas, y aquí hay solo dos: el sector y el trimestre calendario. Retirar cualquiera de ellas cambia el error de LightGBM un 1,6\,\% como máximo. La otra novedad, el \textit{ordered boosting}, no se puso a prueba.
+  \item Un cuarto modelo registrado exige su propia grilla justificada, los dos protocolos y la repetición completa, un esfuerzo que se reserva para las familias de NB05 a NB07.
+\end{enumerate}
+Esto no significa que CatBoost sea peor: no se ejecutó, y no hay ningún error suyo que comparar. La decisión se tomó después de conocer los resultados de NB04, pero no agrega ni quita ningún pronóstico, de modo que no los altera.
+
+\subsection{Límites e implicaciones}
+
+\paragraph{Límites.} Los 16 orígenes de prueba, de 2022 a 2026, cubren un solo período de inflación y suba de tasas, y el orden de los modelos podría ser otro en un período distinto. Con 16 observaciones, empatar con el ETS significa que no se encontró una diferencia, no que sean iguales. Las variables macroeconómicas son valores finales revisados, mejores que los disponibles en tiempo real; aun así no mejoraron el pronóstico. Por último, LightGBM eligió 400 árboles, el máximo de la grilla, en el 49\,\% de sus ajustes del Protocolo A. Más árboles podrían reducir algo su error, y la comprobación con Optuna no podía detectarlo, porque usó los mismos valores. La grilla se fijó antes de la corrida y no se modificó después de ver los resultados.
+
+\paragraph{Implicaciones para los modelos.} LightGBM y el ETS pasan a la comparación de NB08. Con la historia completa son equivalentes en la práctica, y LightGBM tiene menor error cuando la empresa dispone de 12 trimestres o menos. Las variables macroeconómicas, usadas de esta forma, no aportan una mejora ni en NB03 ni en NB04. Los ingresos a un año quedan abiertos para NB05 a NB07. En NB08 se decidirá si conviene agrupar las empresas por volatilidad y si una combinación de LightGBM y el ETS mejora a ambos: LightGBM es peor que el ETS en 26 a 32 de las 60 empresas según la variable, de modo que ninguno domina al otro.
 
 \chapter{Valor ético y social}
 Los siguientes párrafos tienen la función de evaluar el valor ético y social del proyecto CFO Copilot, el cual es una solución basada en Inteligencia Artificial Generativa (GenAI) y Machine Learning para la automatización y optimización del análisis financiero. Se procederá a analizar la compatibilidad del proyecto con principios éticos y sociales actuales, destacando su contribución al bien común, sobre todo la transparencia financiera, la sostenibilidad económica y el impacto social positivo en el entorno empresarial, el uso responsable de los datos y más allá.
@@ -1996,7 +2191,7 @@ Columna & Significado & Fuente \\
 \section{Atributos del modelo}
 \label{ap:atributos}
 
-NB01 exporta, para cada variable objetivo y cada horizonte $h = 1, \dots, 4$, un dataset de modelado con una fila por empresa y trimestre de origen. En los atributos de los grupos L y R, el \emph{crecimiento interanual} es la diferencia logarítmica interanual para los ingresos y el cambio interanual dividido por los ingresos de los últimos cuatro trimestres para las otras tres variables. Todos los atributos usan solo información disponible en el origen.
+NB01 exporta, para cada variable objetivo y cada horizonte $h = 1, \dots, 4$, un dataset de modelado con una fila por empresa y trimestre de origen. En los atributos de los grupos L y R, el \emph{crecimiento interanual} es la diferencia logarítmica interanual para los ingresos y el cambio interanual dividido por los ingresos de los últimos cuatro trimestres para las otras tres variables. Todos los atributos usan solo información disponible en el origen. NB04 no usa el régimen de estacionalidad y agrega el ancla ingenua, que calcula a partir del panel (Sección~\ref{sec:met-nb04}).
 
 {\small
 \begin{longtable}{@{}>{\raggedright}p{4.4cm}c>{\raggedright\arraybackslash}p{8.9cm}@{}}
@@ -2060,6 +2255,7 @@ Columna & Grupo & Significado \\
 \item[RMSE] Root Mean Squared Error.
 \item[SARIMA] Seasonal AutoRegressive Integrated Moving Average.
 \item[SARIMAX] SARIMA with eXogenous regressors.
+\item[SHAP] SHapley Additive exPlanations.
 \end{description}
 
 \printbibliography[heading=bibintoc,title={Referencias}]
