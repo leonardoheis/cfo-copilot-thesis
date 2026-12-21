@@ -24,7 +24,7 @@ No es una ronda de datos: NB04 usa el congelamiento `thesis_2026-10-30`, así qu
 
 ## 3. Qué cambió en `main.tex`
 
-- Sección nueva en Metodología, *Modelos sobre atributos (NB04)*: el modelo conjunto, el ancla ingenua, los valores faltantes, la configuración y sus razones, la comprobación con Optuna, las dos hipótesis registradas y las variantes.
+- Sección nueva en Metodología, *Modelos sobre atributos (NB04)*: el modelo global, el Naive anchor, los valores faltantes, la configuración y sus razones, la comprobación con Optuna, las dos hipótesis registradas y las variantes.
 - Sección nueva en Resultados, *NB04: modelos sobre atributos*: cuatro tablas, dos figuras, los límites y las implicaciones.
 - Subsección *CatBoost: por qué no se usa*, con tres razones. Aclara que no se ejecutó y que no se afirma que sea peor.
 - *Sin conjunto de validación*: Ridge y ElasticNet pasan a los modelos que se ajustan, porque eligen una penalización.
