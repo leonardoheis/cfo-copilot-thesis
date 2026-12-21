@@ -24,7 +24,7 @@
 \usepackage{csquotes}
 \usepackage[backend=biber,style=apa,sorting=nyt]{biblatex}
 \addbibresource{references.bib}
-\graphicspath{{figuras/eda/}{figuras/nb02/}{figuras/nb03/}{figuras/nb04/}}
+\graphicspath{{figuras/eda/}{figuras/nb02/}{figuras/nb03/}{figuras/nb04/}{figuras/comparacion/}}
 % Column names such as revenue\_usd\_m may break after an underscore.
 \let\UnderscoreOriginal\_
 \renewcommand{\_}{\UnderscoreOriginal\allowbreak}
@@ -1598,32 +1598,6 @@ En $h = 1$ la cobertura de los modelos queda cerca de su nivel nominal, entre 79
 
 \paragraph{Implicaciones para los modelos.} El ETS queda primero en 12 de las 16 combinaciones de variable y horizonte y pasa a la comparación de NB08. El Theta y el AutoARIMA no se distinguen de él en la mayoría de las variables. Las referencias de NB02 siguen vigentes. El SNaive-G es la referencia para los ingresos a corto plazo y el SNaive para el horizonte a un año, en el que ningún modelo estadístico lo superó con significancia en el Protocolo A. En las ventanas comparables, las tres variables macroeconómicas no aportaron una mejora consistente sobre el ARIMA que comparte el mismo orden. Desde NB04, una \textit{log-likelihood} indefinida cuenta como pronóstico faltante, con la regla fijada antes de evaluar.
 
-\clearpage
-\subsection{Clasificación de modelos}
-\label{sec:clasificacion-nb03}
-
-Cada combinación de variable y horizonte aporta el mismo peso al rango medio de la Figura~\ref{fig:clasificacion-nb03}. El Protocolo A resume cinco métricas de error y ajuste. El Protocolo B muestra cómo cambia la clasificación por MAE con la historia de una empresa nueva. La clasificación complementa el criterio de salida de la Tabla~\ref{tab:salida-nb03}.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\linewidth]{nb03_clasificacion_modelos.pdf}
-\caption{Clasificación descriptiva de los modelos de NB02 y NB03. Los dos controles usan su repetición (registros idénticos el 10 y el 12 de diciembre). Los demás modelos y referencias conservan sus resultados originales.}
-\label{fig:clasificacion-nb03}
-\end{figure}
-
-\clearpage
-\subsubsection{Comparaciones y selección de modelos}
-\label{sec:comparaciones-nb03}
-
-En NB08 se compararán los modelos de NB02 a NB07 sobre observaciones comunes, por variable, horizonte, protocolo, grupo de historia y sector. Se revisarán el MAE frente a la referencia de NB02, las métricas complementarias y la cobertura. Las pruebas de Diebold--Mariano y el Model Confidence Set ayudarán a interpretar las diferencias. La tabla de decisión mostrará el mejor modelo, el mejor que funcione con 2~GB en CPU y la diferencia de precisión entre ambos.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\linewidth]{nb03_comparaciones_modelos.pdf}
-\caption{Comparación de NB02 y NB03. Diseño inspirado en \href{https://huggingface.co/spaces/TabArena/leaderboard}{TabArena}.}
-\label{fig:comparaciones-nb03}
-\end{figure}
-
 \section{NB04: modelos sobre atributos}
 \label{sec:res-nb04}
 
@@ -1799,6 +1773,43 @@ Esto no significa que CatBoost sea peor: no se ejecutó, y no hay ningún error 
 \paragraph{Límites.} Los 16 orígenes de prueba, de 2022 a 2026, cubren un solo período de inflación y suba de tasas, y el orden de los modelos podría ser otro en un período distinto. Con 16 observaciones, empatar con el ETS significa que no se encontró una diferencia, no que sean iguales. Las variables macroeconómicas son valores finales revisados, mejores que los disponibles en tiempo real; aun así no mejoraron el pronóstico. Por último, LightGBM eligió 400 árboles, el máximo de la grilla, en el 49\,\% de sus ajustes del Protocolo A. Más árboles podrían reducir algo su error, y la comprobación con Optuna no podía detectarlo, porque usó los mismos valores. La grilla se fijó antes de la corrida y no se modificó después de ver los resultados.
 
 \paragraph{Implicaciones para los modelos.} LightGBM y el ETS pasan a la comparación de NB08. Con la historia completa son equivalentes en la práctica, y LightGBM tiene menor error cuando la empresa dispone de 12 trimestres o menos. Las variables macroeconómicas, usadas de esta forma, no aportan una mejora ni en NB03 ni en NB04. Los ingresos a un año quedan abiertos para NB05 a NB07. En NB08 se decidirá si conviene agrupar las empresas por volatilidad y si una combinación de LightGBM y el ETS mejora a ambos: LightGBM es peor que el ETS en 26 a 32 de las 60 empresas según la variable, de modo que ninguno domina al otro.
+
+\section{Comparación acumulada de modelos}
+\label{sec:comparacion-acumulada}
+
+Esta sección reúne todos los modelos evaluados y crece con cada \textit{notebook}. En su estado actual compara trece modelos de NB02 a NB04. NB05, NB06 y NB07 agregarán los suyos, y NB08 la cerrará con la comparación completa y las conclusiones.
+
+Una tarea es una combinación de variable y horizonte, 16 en total, y todas pesan lo mismo. En cada tarea los modelos se ordenan por su error, y la Figura~\ref{fig:clasificacion-acumulada} promedia esos rangos. El rango es relativo al conjunto comparado: el ETS pasa de 1,25 entre los diez modelos de NB02 y NB03 a 2,19 entre los trece actuales sin que cambie ninguno de sus pronósticos. Por eso los rangos de dos versiones de esta sección no se comparan entre sí.
+
+La comparación es descriptiva. Resume quién tiene el menor error y con qué frecuencia, no si la diferencia es significativa. Las pruebas de NB03 y NB04 están en las secciones~\ref{sec:res-nb03} y~\ref{sec:res-nb04}.
+
+\subsection{Lectura de los resultados}
+
+\paragraph{Con la historia completa, el ETS y LightGBM encabezan la clasificación.} Sus rangos medios por MAE son 2,19 y 2,25. LightGBM tiene un MAE menor que el ETS en 11 de las 16 tareas y el menor de todos en 8, frente a 5 del ETS. El ETS lo compensa en los ingresos de dos a cuatro trimestres: gana en los tres horizontes, mientras que LightGBM queda cuarto o quinto. Con el RMSE el orden se invierte: el ETS es mejor que LightGBM en 14 de las 16 tareas. El RMSE penaliza más los errores grandes, así que LightGBM tiene un error medio similar o menor, pero sus peores errores pesan más. Es coherente con su entrenamiento, que minimiza el error absoluto y no el cuadrático. Esto coincide con el empate de la sección~\ref{sec:res-nb04}, donde solo una de las 16 diferencias entre ambos es significativa.
+
+\paragraph{Con poca historia, los modelos globales pasan al frente.} En el Protocolo B, LightGBM tiene el mejor rango con 8, 12, 20 y 40 trimestres. Con 8, supera al ETS en las 16 tareas, y los tres modelos de NB04 tienen el menor MAE en todas menos una: los ingresos a cuatro trimestres, donde ganan el Naive y el SNaive, que en ese horizonte hacen el mismo pronóstico. Con toda la historia, el ETS recupera el primer lugar.
+
+\paragraph{El costo de cómputo difiere en órdenes de magnitud.} Los bloques de LightGBM suman 978 minutos y los del ETS 12,5. El 98\,\% del tiempo de LightGBM corresponde al Protocolo B, que lo vuelve a ajustar para cada empresa excluida. Los tiempos no se midieron en las mismas condiciones, porque NB04 evaluó ocho bloques a la vez y NB03 uno, así que solo indican el orden de magnitud. Entre los nueve modelos con tiempo medido, el Theta y el ETS son los únicos que ningún otro supera a la vez en tiempo y en rango (Figura~\ref{fig:comparaciones-acumuladas}).
+
+\subsection{Selección final en NB08}
+
+En NB08 se compararán los modelos de NB02 a NB07 sobre observaciones comunes, por variable, horizonte, protocolo, grupo de historia y sector. Se revisarán el MAE frente a la referencia de NB02, las métricas complementarias y la cobertura. Las pruebas de Diebold--Mariano y el Model Confidence Set ayudarán a interpretar las diferencias. La tabla de decisión mostrará el mejor modelo, el mejor que funcione con 2~GB en CPU y la diferencia de precisión entre ambos.
+
+\clearpage
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{clasificacion_modelos.pdf}
+\caption{Clasificación descriptiva de los modelos de NB02 a NB04. El ARIMA congelado y el SARIMAX univariado usan su repetición corregida; los demás modelos conservan sus resultados originales.}
+\label{fig:clasificacion-acumulada}
+\end{figure}
+
+\clearpage
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.92\textheight,keepaspectratio]{comparaciones_modelos.pdf}
+\caption{Comparación por pares de los modelos de NB02 a NB04. Diseño inspirado en \href{https://huggingface.co/spaces/TabArena/leaderboard}{TabArena}.}
+\label{fig:comparaciones-acumuladas}
+\end{figure}
 
 \chapter{Valor ético y social}
 Los siguientes párrafos tienen la función de evaluar el valor ético y social del proyecto CFO Copilot, el cual es una solución basada en Inteligencia Artificial Generativa (GenAI) y Machine Learning para la automatización y optimización del análisis financiero. Se procederá a analizar la compatibilidad del proyecto con principios éticos y sociales actuales, destacando su contribución al bien común, sobre todo la transparencia financiera, la sostenibilidad económica y el impacto social positivo en el entorno empresarial, el uso responsable de los datos y más allá.
