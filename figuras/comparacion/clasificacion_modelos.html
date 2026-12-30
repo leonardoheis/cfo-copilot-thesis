@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clasificación de modelos · NB02 a NB04</title>
+<title>Clasificación de modelos · NB02 a NB05</title>
 <style>
 @page { margin: 0; }
 :root {
@@ -67,6 +67,7 @@ h2 { margin:0 0 5px; font-size:13px; letter-spacing:-.01em; }
 .time-row { display:grid; grid-template-columns:88px minmax(0,1fr) 31px; gap:4px; height:14.2px; align-items:center; }
 .time-row strong,.time-row > span:last-child { font-size:8.7px; }
 .time-row > span:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+.time-row .not-comparable { grid-column:2 / -1; color:var(--muted); font-style:italic; }
 .track { display:block; height:5px; border-radius:2px; background:#eef3ec; }
 .track > span { display:block; height:100%; background:#759e83; border-radius:2px; }
 .panel .timing-note { margin-top:6px; }
@@ -81,9 +82,9 @@ h2 { margin:0 0 5px; font-size:13px; letter-spacing:-.01em; }
 <body>
 <article class="sheet">
   <header class="hero">
-    <div class="eyebrow">CFO COPILOT · NB02 a NB04</div>
+    <div class="eyebrow">CFO COPILOT · NB02 a NB05</div>
     <h1>Clasificación de pronósticos</h1>
-    <p>13 modelos, cuatro variables y horizontes de uno a cuatro trimestres.</p>
+    <p>14 modelos, cuatro variables y horizontes de uno a cuatro trimestres.</p>
   </header>
   <p class="subline">Rango medio por tarea. Un valor menor indica una mejor posición. Los rangos cambian al agregar modelos.</p>
   <table class="rank-table" aria-label="Rangos medios por modelo, métrica, protocolo e historia">
@@ -93,19 +94,20 @@ h2 { margin:0 0 5px; font-size:13px; letter-spacing:-.01em; }
       <th class="group-b" colspan="5" scope="colgroup">Protocolo B · Rango MAE por historia</th></tr>
     <tr><th scope="col">MAE</th><th scope="col">RMSE·R²</th><th scope="col">MASE</th><th scope="col">MAPE</th><th scope="col">N</th>
       <th class="cut" scope="col">8</th><th scope="col">12</th><th scope="col">20</th><th scope="col">40</th><th scope="col">Toda</th></tr></thead>
-    <tbody><tr><th scope="row">ETS<small>NB03</small></th><td class="best">2,19</td><td class="best">1,50</td><td class="best">2,13</td><td class="best">1,25</td><td class="complete">16</td><td class="">4,94</td><td class="">4,94</td><td class="">3,25</td><td class="">2,94</td><td class="best">1,88</td></tr>
+    <tbody><tr><th scope="row">ETS<small>NB03</small></th><td class="best">2,19</td><td class="best">1,50</td><td class="best">2,13</td><td class="best">1,25</td><td class="complete">16</td><td class="">5,13</td><td class="">5,25</td><td class="">3,31</td><td class="">2,94</td><td class="best">1,88</td></tr>
 <tr><th scope="row">LightGBM<small>NB04</small></th><td class="">2,25</td><td class="">3,88</td><td class="">2,50</td><td class="">3,75</td><td class="complete">16</td><td class="best">1,50</td><td class="best">1,31</td><td class="best">1,50</td><td class="best">1,94</td><td class="">2,69</td></tr>
-<tr><th scope="row">Theta<small>NB03</small></th><td class="">3,94</td><td class="">2,38</td><td class="">3,56</td><td class="">3,75</td><td class="complete">16</td><td class="">7,56</td><td class="">7,38</td><td class="">6,69</td><td class="">3,50</td><td class="">3,56</td></tr>
-<tr><th scope="row">AutoARIMA<small>NB03</small></th><td class="">4,00</td><td class="">5,06</td><td class="">4,06</td><td class="">3,75</td><td class="complete">16</td><td class="">6,81</td><td class="">6,44</td><td class="">6,19</td><td class="">7,13</td><td class="">3,75</td></tr>
-<tr><th scope="row">ElasticNet<small>NB04</small></th><td class="">4,63</td><td class="">4,69</td><td class="">6,00</td><td class="">4,75</td><td class="complete">16</td><td class="">2,50</td><td class="">2,50</td><td class="">3,19</td><td class="">4,44</td><td class="">5,31</td></tr>
-<tr><th scope="row">Ridge<small>NB04</small></th><td class="">5,31</td><td class="">5,44</td><td class="">5,88</td><td class="">6,75</td><td class="complete">16</td><td class="">2,63</td><td class="">3,00</td><td class="">4,00</td><td class="">4,69</td><td class="">5,50</td></tr>
-<tr><th scope="row">ARIMA congelado<small>NB03</small></th><td class="">7,50</td><td class="">6,63</td><td class="">6,88</td><td class="">7,75</td><td class="complete">16</td><td class="">7,38</td><td class="">7,44</td><td class="">8,13</td><td class="">6,44</td><td class="">7,38</td></tr>
-<tr><th scope="row">SNaive<small>NB02</small></th><td class="">8,56</td><td class="">9,19</td><td class="">8,06</td><td class="">7,88</td><td class="complete">16</td><td class="">5,69</td><td class="">5,88</td><td class="">6,50</td><td class="">7,63</td><td class="">8,50</td></tr>
-<tr><th scope="row">Naive<small>NB02</small></th><td class="">9,31</td><td class="">9,06</td><td class="">9,94</td><td class="">8,13</td><td class="complete">16</td><td class="">7,44</td><td class="">7,44</td><td class="">7,88</td><td class="">8,88</td><td class="">9,25</td></tr>
-<tr><th scope="row">SARIMAX univariado<small>NB03</small></th><td class="">10,25</td><td class="">9,88</td><td class="">9,94</td><td class="">10,25</td><td class="complete">16</td><td class="">12,13</td><td class="">11,69</td><td class="">11,31</td><td class="">11,19</td><td class="">10,19</td></tr>
-<tr><th scope="row">Drift<small>NB02</small></th><td class="">10,44</td><td class="">10,75</td><td class="">10,00</td><td class="">11,00</td><td class="complete">16</td><td class="">10,38</td><td class="">10,44</td><td class="">9,81</td><td class="">10,44</td><td class="">10,38</td></tr>
-<tr><th scope="row">SARIMAX registrado<small>NB03</small></th><td class="">11,19</td><td class="">10,88</td><td class="">10,63</td><td class="">12,75</td><td class="complete incomplete">14</td><td class="">12,88</td><td class="">12,94</td><td class="">12,13</td><td class="">10,56</td><td class="">11,19</td></tr>
-<tr><th scope="row">SNaive-G<small>NB02</small></th><td class="">11,44</td><td class="">11,69</td><td class="">11,44</td><td class="">9,25</td><td class="complete">16</td><td class="">9,19</td><td class="">9,63</td><td class="">10,44</td><td class="">11,25</td><td class="">11,44</td></tr></tbody>
+<tr><th scope="row">Theta<small>NB03</small></th><td class="">3,94</td><td class="">2,38</td><td class="">3,56</td><td class="">3,75</td><td class="complete">16</td><td class="">7,81</td><td class="">7,75</td><td class="">7,13</td><td class="">3,50</td><td class="">3,56</td></tr>
+<tr><th scope="row">AutoARIMA<small>NB03</small></th><td class="">4,00</td><td class="">5,06</td><td class="">4,06</td><td class="">3,75</td><td class="complete">16</td><td class="">7,06</td><td class="">6,69</td><td class="">6,44</td><td class="">7,19</td><td class="">3,81</td></tr>
+<tr><th scope="row">ElasticNet<small>NB04</small></th><td class="">4,69</td><td class="">4,69</td><td class="">6,19</td><td class="">4,75</td><td class="complete">16</td><td class="">2,50</td><td class="">2,50</td><td class="">3,25</td><td class="">4,50</td><td class="">5,38</td></tr>
+<tr><th scope="row">Ridge<small>NB04</small></th><td class="">5,44</td><td class="">5,50</td><td class="">6,06</td><td class="">7,00</td><td class="complete">16</td><td class="">2,63</td><td class="">3,00</td><td class="">4,13</td><td class="">4,81</td><td class="">5,63</td></tr>
+<tr><th scope="row">ARIMA congelado<small>NB03</small></th><td class="">7,63</td><td class="">6,88</td><td class="">7,06</td><td class="">8,25</td><td class="complete">16</td><td class="">7,63</td><td class="">7,88</td><td class="">8,56</td><td class="">6,56</td><td class="">7,50</td></tr>
+<tr><th scope="row">SNaive<small>NB02</small></th><td class="">8,94</td><td class="">9,50</td><td class="">8,50</td><td class="">8,38</td><td class="complete">16</td><td class="">5,88</td><td class="">6,13</td><td class="">6,75</td><td class="">7,88</td><td class="">8,75</td></tr>
+<tr><th scope="row">Naive<small>NB02</small></th><td class="">9,81</td><td class="">9,44</td><td class="">10,69</td><td class="">8,88</td><td class="complete">16</td><td class="">7,81</td><td class="">7,94</td><td class="">8,38</td><td class="">9,38</td><td class="">9,75</td></tr>
+<tr><th scope="row">LSTM<small>NB05</small></th><td class="">10,13</td><td class="">10,63</td><td class="">8,94</td><td class="">8,00</td><td class="complete">16</td><td class="">9,63</td><td class="">8,25</td><td class="">8,13</td><td class="">9,75</td><td class="">10,13</td></tr>
+<tr><th scope="row">SARIMAX univariado<small>NB03</small></th><td class="">10,81</td><td class="">10,38</td><td class="">10,75</td><td class="">11,25</td><td class="complete">16</td><td class="">13,00</td><td class="">12,69</td><td class="">12,31</td><td class="">12,06</td><td class="">10,69</td></tr>
+<tr><th scope="row">Drift<small>NB02</small></th><td class="">10,94</td><td class="">11,19</td><td class="">10,75</td><td class="">12,00</td><td class="complete">16</td><td class="">11,00</td><td class="">11,25</td><td class="">10,56</td><td class="">10,94</td><td class="">10,94</td></tr>
+<tr><th scope="row">SARIMAX registrado<small>NB03</small></th><td class="">11,81</td><td class="">11,31</td><td class="">11,38</td><td class="">13,75</td><td class="complete incomplete">14</td><td class="">13,81</td><td class="">13,94</td><td class="">13,13</td><td class="">11,31</td><td class="">11,88</td></tr>
+<tr><th scope="row">SNaive-G<small>NB02</small></th><td class="">12,44</td><td class="">12,69</td><td class="">12,44</td><td class="">10,25</td><td class="complete">16</td><td class="">9,63</td><td class="">10,44</td><td class="">11,44</td><td class="">12,25</td><td class="">12,44</td></tr></tbody>
   </table>
   <div class="blocks">
     <section class="panel" aria-labelledby="caso">
@@ -116,8 +118,9 @@ h2 { margin:0 0 5px; font-size:13px; letter-spacing:-.01em; }
 <div class="comparison"><strong>AutoARIMA</strong><ul><li><span class="bar a" style="width:63.9%"></span><span class="bar-number">5,04</span></li><li><span class="bar b" style="width:100.0%"></span><span class="bar-number">7,90</span></li></ul></div>
 <div class="comparison"><strong>ElasticNet</strong><ul><li><span class="bar a" style="width:65.5%"></span><span class="bar-number">5,17</span></li><li><span class="bar b" style="width:68.3%"></span><span class="bar-number">5,39</span></li></ul></div>
 <div class="comparison"><strong>Theta</strong><ul><li><span class="bar a" style="width:66.1%"></span><span class="bar-number">5,22</span></li><li><span class="bar b" style="width:97.4%"></span><span class="bar-number">7,69</span></li></ul></div>
+<div class="comparison"><strong>LSTM</strong><ul><li><span class="bar a" style="width:70.9%"></span><span class="bar-number">5,60</span></li><li><span class="bar b" style="width:85.9%"></span><span class="bar-number">6,78</span></li></ul></div>
 <div class="comparison"><strong>SNaive-G</strong><ul><li><span class="bar a" style="width:72.7%"></span><span class="bar-number">5,74</span></li><li><span class="bar b" style="width:72.7%"></span><span class="bar-number">5,74</span></li></ul></div>
-      <p class="timing-note">Los cinco menores MAE en A y la mejor referencia de NB02.</p>
+      <p class="timing-note">Los cinco menores MAE en A y el mejor modelo de cada notebook.</p>
     </section>
     <section class="panel" aria-labelledby="tiempos">
       <h2 id="tiempos">Tiempo de evaluación</h2>
@@ -131,12 +134,14 @@ h2 { margin:0 0 5px; font-size:13px; letter-spacing:-.01em; }
 <div class="time-row"><strong>ElasticNet</strong><span class="track"><span style="width:7.8%"></span></span><span>76,5</span></div>
 <div class="time-row"><strong>AutoARIMA</strong><span class="track"><span style="width:8.2%"></span></span><span>80,2</span></div>
 <div class="time-row"><strong>LightGBM</strong><span class="track"><span style="width:100.0%"></span></span><span>977,8</span></div>
+<div class="time-row"><strong>LSTM</strong><span class="not-comparable">no comparable</span></div>
     </section>
   </div>
   <footer class="notes">
     <p><strong>Evaluación.</strong> N indica tareas completas de 16 en A. MAPE solo abarca ingresos. El R²<sub>OOS</sub> ordena los modelos igual que el RMSE, porque ambos dependen del mismo error cuadrático. Los empates comparten rango y los faltantes quedan al final.</p>
-    <p><strong>Tiempos.</strong> Suma de los bloques de cada modelo. NB03 los evaluó de a uno y NB04 de a ocho a la vez, por lo que solo son comparables en orden de magnitud. NB02 no se midió por modelo.</p>
-    <p><strong>Equipo.</strong> 6 núcleos, 12 hilos y 63,7 GiB de RAM. Sin medición de memoria pico.</p>
+    <p><strong>Tiempos.</strong> Suma de los bloques de cada modelo. NB03 los evaluó de a uno y NB04 de a ocho a la vez, por lo que solo son comparables en orden de magnitud. NB02 no se midió por modelo. El tiempo de la LSTM no es comparable: usó GPU y 10 rondas de entrenamiento en B, no CPU y 60.</p>
+    <p><strong>LSTM en B.</strong> Aprendió de 54 empresas, no de 59 como LightGBM, Ridge y ElasticNet, porque se ocultan seis a la vez. Con LightGBM entrenado también con 54, la LSTM queda en el mismo puesto.</p>
+    <p><strong>Equipo.</strong> 6 núcleos, 12 hilos y 63,7 GiB de RAM. La memoria pico no se midió en estas evaluaciones.</p>
   </footer>
 </article>
 <script>

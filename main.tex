@@ -24,7 +24,7 @@
 \usepackage{csquotes}
 \usepackage[backend=biber,style=apa,sorting=nyt]{biblatex}
 \addbibresource{references.bib}
-\graphicspath{{figuras/eda/}{figuras/nb02/}{figuras/nb03/}{figuras/nb04/}{figuras/comparacion/}}
+\graphicspath{{figuras/eda/}{figuras/nb02/}{figuras/nb03/}{figuras/nb04/}{figuras/nb05/}{figuras/comparacion/}}
 % Column names such as revenue\_usd\_m may break after an underscore.
 \let\UnderscoreOriginal\_
 \renewcommand{\_}{\UnderscoreOriginal\allowbreak}
@@ -168,7 +168,7 @@ Este modelo estadístico es utilizado para series temporales univariadas, ideal 
 
 Modelo basado en redes neuronales: LSTM (Long Short-Term Memory) \parencite{Staudemeyer2019}
 
-Este modelo de redes neuronales recurrentes es adecuado para series temporales complejas, ya que puede capturar dependencias a largo plazo en los datos. Es ideal para proyecciones que involucren múltiples variables financieras o comportamientos no lineales.
+Este modelo de redes neuronales recurrentes es adecuado para series temporales complejas, ya que puede capturar dependencias a largo plazo en los datos. Se propuso para comprobar si esa capacidad mejora el pronóstico de variables financieras con comportamientos no lineales; el resultado está en la Sección~\ref{sec:res-nb05}.
 
 Modelo AutoML: AutoGluon-TimeSeries \parencite{shchur2023autogluon}, con los modelos automáticos de StatsForecast como referencia estadística \parencite{Hutter2013} - \parencite{Baum2024}
 
@@ -552,7 +552,7 @@ NB01 & Análisis exploratorio y Feature Engineering \\
 NB02 & Evaluation harness: validación temporal (\textit{backtest}) y de empresa nueva, pronósticos de referencia, métricas, intervalos de predicción conformales y prueba de significancia \\
 NB03 & Modelos estadísticos (ETS, Theta, AutoARIMA y SARIMAX con variables macroeconómicas; StatsForecast) \\
 NB04 & Aprendizaje automático sobre atributos (regresión lineal regularizada y LightGBM) \\
-NB05 & Redes neuronales (LSTM; opcionalmente NHITS y TFT) \\
+NB05 & Redes neuronales (LSTM) \\
 NB06 & Modelos fundacionales, ejecutados localmente (TabPFN-TS, Chronos-2, TimesFM y el modelo tabular TabICLv2) \\
 NB07 & AutoML (AutoGluon-TimeSeries) \\
 NB08 & Síntesis: comparación de modelos, pruebas de significancia y ensamble final \\
@@ -562,9 +562,9 @@ NB10 & Preguntas y respuestas con IA generativa sobre los pronósticos \\
 \end{tabular}
 \end{table}
 
-NB00, NB01 y NB02 tienen un criterio de salida explícito, verificado con aserciones dentro del propio notebook; no se avanza a la etapa siguiente mientras no se cumpla. El de NB03 compara un modelo con una referencia, y admite en su lugar una razón documentada de por qué no la supera (Sección~\ref{sec:met-nb03}). El de NB04 pide dos mediciones, cualquiera sea su resultado (Sección~\ref{sec:met-nb04}).
+NB00, NB01 y NB02 tienen un criterio de salida explícito, verificado con aserciones dentro del propio notebook; no se avanza a la etapa siguiente mientras no se cumpla. El de NB03 compara un modelo con una referencia, y admite en su lugar una razón documentada de por qué no la supera (Sección~\ref{sec:met-nb03}). El de NB04 pide dos mediciones, cualquiera sea su resultado (Sección~\ref{sec:met-nb04}). El de NB05 pide informar el resultado de la LSTM frente a LightGBM, gane o pierda (Sección~\ref{sec:met-nb05}).
 
-Este capítulo describe los métodos de las etapas ya ejecutadas, NB00 a NB04; sus resultados se presentan en el Capítulo~\ref{cap:resultados}. Las etapas siguientes se incorporarán con la misma estructura: método en este capítulo y resultados en el siguiente.
+Este capítulo describe los métodos de las etapas ya ejecutadas, NB00 a NB05; sus resultados se presentan en el Capítulo~\ref{cap:resultados}. Las etapas siguientes se incorporarán con la misma estructura: método en este capítulo y resultados en el siguiente.
 
 La lógica de cada etapa no está escrita en los notebooks, sino en servicios de la aplicación (\texttt{src/app/data} y \texttt{src/app/services}) que se inyectan mediante un contenedor de dependencias. Los notebooks solo orquestan: cargan los datos, invocan los servicios y registran los resultados. Así, cada regla queda cubierta por pruebas automatizadas, y todos los artefactos (tablas, figuras, datasets y reportes) se registran en Weights~\&~Biases para que cada corrida sea trazable.
 
@@ -821,7 +821,7 @@ NB02 fija cómo se evalúa todo modelo del trabajo. Un modelo solo aporta sus pr
 
 \paragraph{Métricas.} El MASE sigue la definición de \textcite{hyndman2006another}: el error de pronóstico se divide por el error absoluto medio, dentro de la muestra, del pronóstico Seasonal naive con período 4, calculado por empresa sobre los trimestres de entrenamiento de cada origen. Se calcula en el propio \textit{harness} y no con bibliotecas como sktime, que operan sobre una única serie: aquí cada una de las 60 empresas tiene su propia escala en cada uno de los 16 orígenes, y para los objetivos con signo la escala depende de los ingresos de los últimos cuatro trimestres en cada origen. El $R^2$ se informa solo fuera de la muestra, frente a la referencia a superar \parencite{campbell2008predicting}: el $R^2$ habitual, que compara con la media, alcanza 0{,}98 en los ingresos para un pronóstico Seasonal naive, porque mide la diferencia de tamaño entre empresas y no la calidad del pronóstico. Un divisor nulo deja la métrica indefinida, nunca infinita.
 
-\paragraph{Sin conjunto de validación.} Los modelos sin hiperparámetros que elegir con datos de validación (los pronósticos de referencia y los modelos estadísticos de NB03, que eligen su especificación dentro de la muestra por el AICc) se entrenan con todas las filas disponibles en cada origen, sin conjunto de validación: no tienen nada que seleccionar fuera de la muestra, y el diseño de \textit{rolling origin} ya mantiene fuera de la muestra los trimestres de prueba \parencite{hyndman2021fpp,tashman2000outofsample}. En una serie temporal, la validación debe estar formada por los trimestres de entrenamiento más recientes, de modo que reservarla retiraría justamente las observaciones más cercanas al pronóstico: en el primer origen de prueba (2022-Q2), una validación de cuatro trimestres ocultaría al modelo el alza inflacionaria de 2021--22, el régimen que está por pronosticar. Los modelos que sí se ajustan (LightGBM, Ridge, ElasticNet y LSTM) eligen su configuración sobre los últimos trimestres de entrenamiento y luego se reentrenan con todas las filas de entrenamiento, de manera que los datos de validación informan la elección sin perderse para el modelo final.
+\paragraph{Sin conjunto de validación.} Los modelos sin hiperparámetros que elegir con datos de validación (los pronósticos de referencia y los modelos estadísticos de NB03, que eligen su especificación dentro de la muestra por el AICc) se entrenan con todas las filas disponibles en cada origen, sin conjunto de validación: no tienen nada que seleccionar fuera de la muestra, y el diseño de \textit{rolling origin} ya mantiene fuera de la muestra los trimestres de prueba \parencite{hyndman2021fpp,tashman2000outofsample}. En una serie temporal, la validación debe estar formada por los trimestres de entrenamiento más recientes, de modo que reservarla retiraría justamente las observaciones más cercanas al pronóstico: en el primer origen de prueba (2022-Q2), una validación de cuatro trimestres ocultaría al modelo el alza inflacionaria de 2021--22, el régimen que está por pronosticar. Los modelos que sí se ajustan (LightGBM, Ridge y ElasticNet) eligen su configuración sobre los últimos trimestres de entrenamiento y luego se reentrenan con todas las filas de entrenamiento, de manera que los datos de validación informan la elección sin perderse para el modelo final. La LSTM es la excepción: elige su configuración una sola vez, con datos hasta 2015, porque probar sus 24 combinaciones en cada trimestre tardaría unas 24 veces más (Sección~\ref{sec:met-nb05}).
 
 \paragraph{Intervalos de predicción.} Se calibran por predicción conforme a los niveles de 80, 90 y 95\,\% \parencite{vovk2005algorithmic}. En el Protocolo A, cada error se divide por la escala del MASE de su empresa, de modo que el ancho del intervalo sigue la volatilidad de cada empresa (predicción conforme ponderada localmente, \parencite{lei2018distribution}): sin esa normalización, un único ancho serviría a las 60 empresas, cuyo error de referencia en $h = 1$ difiere entre 4,7 y 6,1 veces entre los percentiles 10 y 90. La calibración usa solo errores cuya fecha objetivo es igual o anterior al origen, de los últimos 12 orígenes, y la cobertura se corrige de forma adaptativa \parencite{gibbs2021aci}, con paso 0{,}2. En el Protocolo B, el intervalo se centra en la predicción del modelo entrenado sin la empresa, y su ancho se calibra con los errores de las demás empresas excluidas, bajo la misma regla temporal: el \textit{jackknife} \parencite{barber2021jackknife}. Se descartó el \textit{jackknife+} porque centra el intervalo en modelos que sí vieron a la empresa evaluada, y un \textit{bootstrap} porque añade ajustes sin aportar garantía de cobertura; el \textit{bootstrap} se reserva para el intervalo de confianza de la media y para el Model Confidence Set. Como el \textit{jackknife} no garantiza la cobertura en el peor caso, la cobertura se mide por nivel, sector e historia disponible. La escala propia de una empresa nueva descansa en uno a cuatro errores cuando $H = 8$, por lo que se combina con la mediana de sus pares del sector mediante ponderación de credibilidad \parencite{buhlmann2005credibility}: los pares cuentan como ocho errores, un valor fijado antes de medir su efecto. No se usa MAPIE \parencite{taquet2022mapie}: sus regresores reajustan un estimador de scikit-learn sobre sus propias particiones y toman los residuos en el espacio del objetivo, mientras que los errores del \textit{harness} provienen de sus propios reajustes en cada origen y existen solo en la escala común; el \textit{harness} calcula por sí mismo el cuantil conforme y la corrección adaptativa.
 
@@ -875,11 +875,35 @@ NB04 evalúa tres modelos de aprendizaje automático sobre los atributos de la S
 
 \paragraph{Variantes.} Para explicar los resultados, LightGBM y Ridge se repiten en el Protocolo A cambiando una sola cosa por vez: las empresas que comparten modelo (las del mismo sector, las de volatilidad parecida o cada una por separado), un grupo de atributos retirado, y la transformación de los ingresos. Un placebo asigna a cada trimestre las variables macroeconómicas de otro trimestre al azar, con cinco órdenes distintos. Como la macroeconomía tiene un solo valor por trimestre para todas las empresas, puede actuar como una etiqueta de fecha: si el orden real no es mejor que el azaroso, no hay un efecto económico. Ninguna variante reemplaza a un modelo registrado, porque elegirla por su error de prueba sería seleccionar con los datos de prueba.
 
+\section{Redes neuronales (NB05)}
+\label{sec:met-nb05}
+
+NB05 evalúa una red LSTM (\textit{Long Short-Term Memory}), una red neuronal que lee una secuencia en orden y conserva una memoria de lo que ya leyó \parencite{Staudemeyer2019}. LightGBM recibe una tabla de atributos diseñados a mano; la LSTM recibe la historia de la empresa y debe encontrar por sí misma lo que importa. La pregunta es si eso mejora el pronóstico. Se usa la implementación de NeuralForecast 3.4.1 \parencite{olivares2022neuralforecast}, con el \textit{harness} de la Sección~\ref{sec:arnes}, en su versión \texttt{nb02-v1.3.0} y sin cambios. El criterio de salida exige informar el resultado de la LSTM frente a LightGBM en las cuatro variables, gane o pierda.
+
+\paragraph{Un modelo para las 60 empresas.} Como LightGBM, la LSTM aprende de todas las empresas a la vez y tiene un ajuste por horizonte. Lee los trimestres pasados de la propia empresa, el sector y el trimestre calendario por pronosticar. En los ingresos lee el crecimiento interanual pasado, y en las otras tres variables, los valores pasados del objetivo. No recibe el \emph{ticker} ni el régimen de estacionalidad, por las razones de la Sección~\ref{sec:met-nb04}, ni las variables macroeconómicas, que no mejoraron el pronóstico en NB04. Una historia corta se completa con un relleno (\textit{padding}), de modo que ninguna fila queda sin pronóstico.
+
+\paragraph{Configuración, elegida una sola vez.} Para cada variable y horizonte se prueban 24 configuraciones (\textit{settings}) y se conserva la de menor MAE en ocho orígenes cuyos objetivos son anteriores a 2016. Esa configuración queda fija, y en cada origen la red se entrena de nuevo con todos los trimestres disponibles. Los valores probados son:
+\begin{itemize}
+  \item la ventana de lectura (\textit{lookback}), los trimestres que lee la red: 8 o 16;
+  \item el tamaño de la red (\textit{hidden size}): 32 o 128;
+  \item la tasa de aprendizaje (\textit{learning rate}): 0,001 o 0,01;
+  \item los pasos de entrenamiento (\textit{training steps}): 250, 500 o 1\,000.
+\end{itemize}
+La tasa de aprendizaje y el tamaño son los dos valores que más influyen en una LSTM \parencite{greff2017lstm}. LightGBM, en cambio, elige su configuración de nuevo en cada origen. Hacer lo mismo con la LSTM multiplicaría el tiempo por unas 24 veces. Es una desventaja para la LSTM, y su costo en precisión no se midió.
+
+\paragraph{Comprobación de la grilla.} Como en NB04, la grilla se comparó una vez con 50 ensayos de Optuna \parencite{akiba2019optuna} por variable, en $h = 1$. La comparación usó 2016 y 2017, trimestres que ninguna de las dos búsquedas había visto. Optuna tuvo menor error en dos de las cuatro variables (el EBITDA y el flujo de caja libre), ninguna diferencia fue significativa y la grilla se mantuvo. Con ocho trimestres solo se detectan diferencias grandes.
+
+\paragraph{Protocolo B: seis empresas ocultas a la vez.} NB04 oculta una empresa por vez. Para la LSTM eso exigiría 28\,320 ajustes, de modo que NB05 usa validación cruzada con 10 grupos (\textit{groups}) de 6 empresas, que requiere 4\,720. Las empresas se ordenan por sector y se reparten una a una entre los grupos, y así ningún grupo tiene dos empresas del mismo sector. Diez es el menor número de grupos iguales que lo permite, porque los sectores más grandes tienen nueve empresas, y es también un número habitual \parencite{kohavi1995crossvalidation}. La evaluación sigue siendo válida: ninguna empresa se pronostica con un modelo que la haya visto. El costo es que la red aprende de 54 empresas y no de 59. Para que la comparación sea equitativa, LightGBM se evaluó otra vez con los mismos grupos; su MAE en $h = 1$ a 4 aumentó un 0,5\,\% en promedio. Los pronósticos del ETS y de las referencias no cambian, porque solo usan la historia de la empresa.
+
+\paragraph{Una prueba registrada y cinco \textit{seeds}.} Antes de la corrida se fijó una sola prueba: la LSTM frente a LightGBM, en el Protocolo A con $h = 1$ y en las cuatro variables. Es la prueba de Diebold--Mariano de la Sección~\ref{sec:arnes}, bilateral y con la corrección de Holm \parencite{holm1979simple}, al 5\,\%. Las demás comparaciones son descriptivas y sus valores $p$ no están corregidos. Una red parte de valores al azar, que dependen de un número llamado \textit{seed}. Se evalúa la \textit{seed} 1, elegida de antemano. Otras cuatro, solo en el Protocolo A, muestran cuánto cambia el error por azar.
+
+\paragraph{Por qué no NHITS ni TFT.} El plan los contemplaba como opcionales. Cada red adicional cuesta horas de cómputo y agrega valores que justificar. NHITS solo se sumaría si la LSTM no superaba a la referencia en al menos dos de las cuatro variables en 2016 y 2017; no la superó en una sola, el flujo de caja libre. El TFT se dejó fuera desde el diseño, por ese mismo costo. Ninguno de los dos se evaluó, de modo que no puede afirmarse que sean peores.
+
 % =============================================================
 \chapter{Experimentos y resultados}
 \label{cap:resultados}
 
-Este capítulo presenta los resultados de cada Jupyter notebook en el orden de ejecución. Por ahora cubre NB00 y NB01, ejecutados el 30 de octubre de 2026 sobre el conjunto de datos corregido (Sección~\ref{sec:problemas-scraper}), NB02, ejecutado el 17 de noviembre, y NB03, ejecutado el 8 de diciembre, con una repetición selectiva de los dos controles el 10 y el 12 de diciembre, y NB04, cuya corrida completa terminó el 21 de diciembre. Se analizan las cuatro variables del plan de trabajo: ingresos (\texttt{revenue\_usd\_m}), resultado operativo (\texttt{operating\_income\_usd\_m}), EBITDA (\texttt{ebitda\_usd\_m}) y flujo de caja libre (\texttt{free\_cash\_flow\_usd\_m}), todas en millones de USD por trimestre. Las figuras muestran los ingresos, que son la variable principal. Las tablas comparan las cuatro.
+Este capítulo presenta los resultados de cada Jupyter notebook en el orden de ejecución. Por ahora cubre NB00 y NB01, ejecutados el 30 de octubre de 2026 sobre el conjunto de datos corregido (Sección~\ref{sec:problemas-scraper}), NB02, ejecutado el 17 de noviembre, y NB03, ejecutado el 8 de diciembre, con una repetición selectiva de los dos controles el 10 y el 12 de diciembre, NB04, cuya corrida completa terminó el 21 de diciembre, y NB05, terminada el 29 de diciembre. Se analizan las cuatro variables del plan de trabajo: ingresos (\texttt{revenue\_usd\_m}), resultado operativo (\texttt{operating\_income\_usd\_m}), EBITDA (\texttt{ebitda\_usd\_m}) y flujo de caja libre (\texttt{free\_cash\_flow\_usd\_m}), todas en millones de USD por trimestre. Las figuras muestran los ingresos, que son la variable principal. Las tablas comparan las cuatro.
 
 \section{NB00: consolidación del dataset}
 \label{sec:res-nb00}
@@ -1779,14 +1803,192 @@ Todos los modelos y las referencias leen el mismo panel, así que la comparació
 
 \paragraph{Implicaciones para los modelos.} LightGBM y el ETS pasan a la comparación de NB08. Con la historia completa son equivalentes en la práctica, y LightGBM tiene menor error cuando la empresa dispone de 12 trimestres o menos. Las variables macroeconómicas, usadas de esta forma, no aportan una mejora ni en NB03 ni en NB04. Los ingresos a un año quedan abiertos para NB05 a NB07. En NB08 se decidirá si conviene agrupar las empresas por volatilidad y si una combinación de LightGBM y el ETS mejora a ambos: LightGBM es peor que el ETS en 26 a 32 de las 60 empresas según la variable, de modo que ninguno domina al otro.
 
+\section{NB05: redes neuronales}
+\label{sec:res-nb05}
+
+La corrida completa de NB05 terminó el 29 de diciembre de 2026, sobre el congelamiento \texttt{thesis\_2026-10-30}, con el \textit{commit} \texttt{52ae788}, el \textit{harness} \texttt{nb02-v1.3.0} y el identificador \texttt{run-8f0f8b139ae549a8\allowbreak b15cc4805229e570}. Ningún pronóstico falta. Como en las secciones anteriores, las tablas expresan los errores en la escala común multiplicada por 100 y el texto en la escala común.
+
+\subsection{La prueba registrada y el error por horizonte}
+
+\begin{table}[H]
+\centering
+\caption{Prueba registrada de NB05: MAE de la LSTM y de LightGBM, Protocolo A, $h = 1$ (escala común $\times 100$). $p$: prueba de Diebold--Mariano bilateral, con la corrección de Holm sobre las cuatro variables.}
+\label{tab:prueba-nb05}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Variable & LSTM & LightGBM & Diferencia & $p$ \\
+\midrule
+Ingresos            & 5,60 & \textbf{4,77} & $+17$\,\% & 0,0017 \\
+Resultado operativo & 1,40 & \textbf{1,21} & $+16$\,\% & 0,0001 \\
+EBITDA              & 1,49 & \textbf{1,22} & $+22$\,\% & 0,0001 \\
+Flujo de caja libre & 1,97 & \textbf{1,76} & $+12$\,\% & 0,0001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Resultado.} La LSTM pronostica peor que LightGBM en las cuatro variables, con diferencias significativas (Tabla~\ref{tab:prueba-nb05}). El criterio de salida se cumple con una respuesta negativa.
+
+La Tabla~\ref{tab:mae-nb05} extiende la comparación a los cuatro horizontes. El error de la LSTM es mayor que el de LightGBM y que el del ETS en las 16 combinaciones de variable y horizonte. Frente a la referencia es menor en 6 de 16, ninguna con significancia, y en $h = 4$ es mayor en las cuatro variables. La distancia con LightGBM crece con el horizonte en el resultado operativo (del 16 al 44\,\%) y en el EBITDA (del 22 al 37\,\%). La pérdida no se concentra en unas pocas empresas: en $h = 1$, la LSTM es peor que LightGBM en los nueve sectores y en las cuatro variables.
+
+\begin{table}[H]
+\centering
+\caption{MAE agregado de la LSTM, de LightGBM, del ETS y de la referencia a superar (Protocolo A, escala común $\times 100$). En negrita, el menor de cada fila.}
+\label{tab:mae-nb05}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Variable & $h$ & Referencia & ETS & LightGBM & LSTM \\
+\midrule
+Ingresos            & 1 & 5,74 & 4,95 & \textbf{4,77} & 5,60 \\
+                    & 2 & 8,06 & \textbf{6,55} & 6,88 & 7,67 \\
+                    & 3 & 9,06 & \textbf{7,68} & 8,23 & 8,77 \\
+                    & 4 & 9,06 & \textbf{8,81} & 9,34 & 9,86 \\
+\addlinespace
+Resultado operativo & 1 & 1,50 & \textbf{1,21} & \textbf{1,21} & 1,40 \\
+                    & 2 & 1,65 & \textbf{1,37} & 1,39 & 1,77 \\
+                    & 3 & 1,67 & \textbf{1,51} & \textbf{1,51} & 2,00 \\
+                    & 4 & 1,70 & 1,66 & \textbf{1,61} & 2,32 \\
+\addlinespace
+EBITDA              & 1 & 1,50 & 1,23 & \textbf{1,22} & 1,49 \\
+                    & 2 & 1,67 & 1,41 & \textbf{1,40} & 1,70 \\
+                    & 3 & 1,69 & 1,55 & \textbf{1,50} & 1,98 \\
+                    & 4 & 1,71 & 1,68 & \textbf{1,62} & 2,23 \\
+\addlinespace
+Flujo de caja libre & 1 & 2,00 & \textbf{1,76} & \textbf{1,76} & 1,97 \\
+                    & 2 & 2,03 & \textbf{1,88} & 1,90 & 2,15 \\
+                    & 3 & 2,06 & 1,98 & \textbf{1,92} & 2,18 \\
+                    & 4 & 2,09 & 2,07 & \textbf{2,04} & 2,34 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{El resultado no depende de la \textit{seed}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{nb05_seeds_ingresos.png}
+\caption{MAE de los ingresos con cinco \textit{seeds} de la LSTM, por horizonte (Protocolo A, escala común). En azul, la \textit{seed} evaluada; en gris, las otras cuatro. La línea naranja es LightGBM.}
+\label{fig:seeds-nb05}
+\end{figure}
+
+\textbf{Resultado.} Incluso la mejor de las cinco \textit{seeds} tiene más error que LightGBM, en las cuatro variables y los cuatro horizontes (Figura~\ref{fig:seeds-nb05}). En los ingresos con $h = 1$, el MAE va de 0,0527 a 0,0560, frente a 0,0477 de LightGBM. La \textit{seed} evaluada fue una de las menos favorables en ese caso: con el promedio de las cinco, la diferencia sería del 14\,\% y no del 17\,\%, sin cambiar la conclusión.
+
+\subsection{Empresas con poca historia}
+\label{sec:historia-nb05}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{nb05_error_por_historia_ingresos.png}
+\caption{MAE de los ingresos según los trimestres de historia de la empresa nueva, por horizonte (Protocolo B, escala común). \texttt{lightgbm\_grouped} es LightGBM evaluado con los mismos 10 grupos que la LSTM. La línea roja es la referencia a superar.}
+\label{fig:historia-nb05}
+\end{figure}
+
+\textbf{Resultado.} La LSTM tampoco es la mejor opción para una empresa nueva. Con 8 o 12 trimestres de historia, pierde frente al ETS en 24 de las 32 combinaciones de variable, horizonte e historia, y solo lo supera en 8. LightGBM, con los mismos grupos, lo supera en las 32. Incluso donde la LSTM supera al ETS, LightGBM tiene menos error que ambos. Por ejemplo, en los ingresos con $h = 1$ y 8 trimestres (Figura~\ref{fig:historia-nb05}), el error es de 0,0516 en LightGBM, 0,0678 en la LSTM y 0,0755 en el ETS.
+
+\begin{table}[H]
+\centering
+\caption{MAE de la LSTM y de LightGBM en $h = 1$, evaluados con los mismos 10 grupos: ambos aprendieron de 54 empresas (Protocolo B, escala común $\times 100$). En negrita, el menor de cada par.}
+\label{tab:grupos-nb05}
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Variable & Modelo & $H = 8$ & 12 & 20 o más \\
+\midrule
+Ingresos            & LSTM     & 6,78 & 5,88 & 5,34 \\
+                    & LightGBM & \textbf{5,16} & \textbf{4,90} & \textbf{4,90} \\
+\addlinespace
+Resultado operativo & LSTM     & 1,57 & 1,48 & 1,44 \\
+                    & LightGBM & \textbf{1,25} & \textbf{1,24} & \textbf{1,24} \\
+\addlinespace
+EBITDA              & LSTM     & 1,49 & 1,48 & 1,48 \\
+                    & LightGBM & \textbf{1,26} & \textbf{1,25} & \textbf{1,25} \\
+\addlinespace
+Flujo de caja libre & LSTM     & 2,23 & 2,10 & 2,01 \\
+                    & LightGBM & \textbf{1,79} & \textbf{1,78} & \textbf{1,78} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El número de empresas no explica la diferencia entre los dos modelos. Con las mismas 54, LightGBM tiene menos error en las cuatro variables, y el de la LSTM es entre un 9 y un 32\,\% mayor (Tabla~\ref{tab:grupos-nb05}). La red también necesita más historia: salvo en el EBITDA, su error baja hasta los 20 trimestres, mientras que el de LightGBM deja de bajar a los 12.
+
+Los grupos podrían explicar una derrota estrecha frente al ETS, porque solo perjudican a la LSTM. Por eso se había fijado una regla: toda derrota menor al 5\,\% con 8 o 12 trimestres se repetiría ocultando una empresa por vez. Hubo dos casos, los ingresos con $h = 2$ y 12 trimestres y el flujo de caja libre con $h = 1$ y 8 trimestres. En ambos, la LSTM volvió a tener más error que el ETS.
+
+\subsection{Intervalos de predicción}
+\label{sec:intervalos-nb05}
+
+\begin{table}[H]
+\centering
+\caption{Intervalos de predicción del 80\,\% en $h = 1$, Protocolo A. Cobertura: porcentaje de valores reales dentro del intervalo, idealmente 80. Winkler: ancho del intervalo más una penalización por cada valor que queda fuera (escala común $\times 100$); un valor menor es mejor, y en negrita, el menor de cada fila.}
+\label{tab:intervalos-nb05}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Cobertura (\%)} & \multicolumn{3}{c}{Winkler} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Variable & ETS & LightGBM & LSTM & ETS & LightGBM & LSTM \\
+\midrule
+Ingresos            & 80,2 & 80,5 & 81,3 & \textbf{27,08} & 28,32 & 30,44 \\
+Resultado operativo & 79,6 & 79,9 & 80,3 & \textbf{7,72} & 8,07 & 9,19 \\
+EBITDA              & 79,5 & 79,6 & 80,4 & \textbf{7,55} & 8,03 & 9,49 \\
+Flujo de caja libre & 79,3 & 80,7 & 80,5 & \textbf{9,49} & 9,69 & 10,88 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Resultado.} Los intervalos de la LSTM son confiables pero menos útiles: su cobertura es cercana al 80\,\%, y su puntuación de Winkler es la peor de los tres modelos en las cuatro variables (Tabla~\ref{tab:intervalos-nb05}) y también en los otros tres horizontes. Los intervalos no deciden qué modelo gana en NB05, pero apuntan en la misma dirección que el MAE. Esta comparación es descriptiva.
+
+Un intervalo de predicción indica dónde puede caer el próximo valor. El intervalo de confianza responde otra pregunta: cuán seguro está el modelo de su pronóstico medio. No se calcula aquí, porque exige repetir el entrenamiento decenas de veces, y se reserva en NB08 para los modelos que sigan en carrera. Las cinco \textit{seeds} muestran una parte de esa incertidumbre, pero no la reemplazan.
+
+\subsection{Lo que cuesta usar cada modelo}
+\label{sec:costo-nb05}
+
+\begin{table}[H]
+\centering
+\caption{Recursos para pronosticar con cada modelo en un servidor simulado (1 CPU, 2~GB de memoria, sin GPU), ajustes finales de $h = 1$. Tiempos: rango entre las cuatro variables de la mediana de cinco ejecuciones; memoria: el máximo.}
+\label{tab:costo-nb05}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Medida & ETS & LightGBM & LSTM \\
+\midrule
+Memoria máxima              & 217 MB & 281 MB & 614 MB \\
+Tiempo de arranque          & 2,8 a 2,9 s & 3,6 a 4,0 s & 6,5 a 7,2 s \\
+Tiempo por pronóstico       & $< 0{,}1$ ms & 3 a 4 ms & 24 a 28 ms \\
+Bibliotecas en disco        & 0,85 GB$^{*}$ & 0,85 GB$^{*}$ & 2,00 GB \\
+¿Necesita GPU para pronosticar? & No & No & No \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize $^{*}$ El ETS y LightGBM comparten la imagen de la aplicación, que reúne todas sus bibliotecas; no se midió lo que ocupa cada uno por separado.
+\end{table}
+
+\textbf{Resultado.} Los tres modelos caben en el servidor de referencia (Tabla~\ref{tab:costo-nb05}). La LSTM usa 2,2 veces la memoria de LightGBM y 2,3 veces su espacio en disco, sin ofrecer a cambio un error menor. El ETS se ajusta otra vez cuando una empresa informa un trimestre nuevo, lo que toma entre 12 y 45~ms por empresa. La red de comunicaciones pesa poco: el modelo se ejecuta dentro del servidor, y el tamaño de las bibliotecas solo importa al instalar o actualizar la aplicación. NB08 usará estas medidas, junto con el error, para elegir el modelo que se despliega.
+
+El entrenamiento se hace fuera del servidor. Evaluar la LSTM en los dos protocolos sumó 720 minutos, frente a 978 de LightGBM en NB04, pero la LSTM no es más rápida: ocultó seis empresas por vez, lo que da 10 rondas de entrenamiento en lugar de 60, y usó una GPU. Con las mismas 10 rondas, LightGBM necesitó unos 245 minutos en CPU, cerca de un tercio.
+
+\subsection{Límites e implicaciones}
+\label{sec:limites-nb05}
+
+\paragraph{Límites.} La configuración de la LSTM quedó fija desde 2015, mientras que LightGBM la eligió en cada origen. Además, 12 de las 16 configuraciones usan 250 pasos de entrenamiento, el mínimo de la grilla, y Optuna prefirió tasas de aprendizaje menores que las de la grilla: un entrenamiento más corto o más lento podría reducir algo el error. Como en NB04, los 16 orígenes de prueba cubren un solo período, y parte de la historia contiene cifras reexpresadas (Sección~\ref{sec:limites-nb04}).
+
+\paragraph{Una falla con 8 trimestres y $h = 4$.} En el Protocolo B, el MAE de la LSTM en ese caso es de 0,2954 en el resultado operativo, 0,2440 en el EBITDA y 0,1352 en el flujo de caja libre, frente a 0,0169, 0,0167 y 0,0204 de LightGBM. La causa es conocida. Al preparar la secuencia, de los 8 trimestres queda un solo valor; la biblioteca ajusta la escala según cuánto varían los valores, y uno solo no varía. La red trabaja entonces con números de un tamaño equivocado. La falla no afecta a la prueba registrada, que usa la historia completa. Se encontró después de ver los resultados y no se corrigió, porque cambiar el modelo y repetir la misma prueba no sería una evaluación honesta: exige un experimento nuevo.
+
+\paragraph{Contraste con la literatura.} El resultado coincide con otros trabajos. \textcite{choi2021boosting} pronostican las ganancias trimestrales de más de 950 empresas, el problema más parecido al de esta tesis, y LightGBM obtiene un MAE de 0,0086 frente a 0,0093 de sus mejores redes. Lo atribuyen a que los datos contables son ruidosos y escasos. \textcite{elsayed2021gbrt} comparan ocho redes con árboles de \textit{gradient boosting} en nueve conjuntos de datos, y los árboles superan a la mayoría. En 1\,045 series mensuales, \textcite{makridakis2018statistical} obtienen un error menor con el ETS que con una LSTM. También hay resultados en contra: \textcite{SiamiNamini2018} informan que la LSTM reduce el error del ARIMA entre un 84 y un 87\,\% en series económicas y financieras, aunque no la comparan con árboles. Estos trabajos usan otros datos y otras métricas, de modo que apoyan el resultado sin probarlo. La discusión completa queda para NB08.
+
+\paragraph{Una causa posible.} Que haya pocos datos es una causa posible, que no se comprobó: la red dispone de 60 empresas con un máximo de unos 75 trimestres cada una, y no se la entrenó con más. La configuración fija es otra. El resultado, por lo tanto, no dice que las redes neuronales no sirvan para datos financieros. Dice que esta LSTM, con estos datos y este ajuste, no mejoró a LightGBM.
+
+\paragraph{Implicaciones para los modelos.} El ETS y LightGBM siguen siendo los modelos a superar en NB08, donde la LSTM se informa con sus resultados. Los ingresos a un año siguen abiertos para NB06 y NB07: el MAE de la LSTM en $h = 4$ es 0,0986, por encima del SNaive (0,0906).
+
 \section{Comparación acumulada de modelos}
 \label{sec:comparacion-acumulada}
 
-Esta sección reúne todos los modelos evaluados y crece con cada \textit{notebook}. En su estado actual compara trece modelos de NB02 a NB04. NB05, NB06 y NB07 agregarán los suyos, y NB08 la cerrará con la comparación completa y las conclusiones.
+Esta sección reúne todos los modelos evaluados y crece con cada \textit{notebook}. En su estado actual compara catorce modelos de NB02 a NB05. NB06 y NB07 agregarán los suyos, y NB08 la cerrará con la comparación completa y las conclusiones.
 
-Una tarea es una combinación de variable y horizonte, 16 en total, y todas pesan lo mismo. En cada tarea los modelos se ordenan por su error, y la Figura~\ref{fig:clasificacion-acumulada} promedia esos rangos. El rango es relativo al conjunto comparado: el ETS pasa de 1,25 entre los diez modelos de NB02 y NB03 a 2,19 entre los trece actuales sin que cambie ninguno de sus pronósticos. Por eso los rangos de dos versiones de esta sección no se comparan entre sí.
+Una tarea es una combinación de variable y horizonte, 16 en total, y todas pesan lo mismo. En cada tarea los modelos se ordenan por su error, y la Figura~\ref{fig:clasificacion-acumulada} promedia esos rangos. El rango es relativo al conjunto comparado: el ETS pasa de 1,25 entre los diez modelos de NB02 y NB03 a 2,19 entre los catorce actuales sin que cambie ninguno de sus pronósticos. Por eso los rangos de dos versiones de esta sección no se comparan entre sí.
 
-La comparación es descriptiva. Resume quién tiene el menor error y con qué frecuencia, no si la diferencia es significativa. Las pruebas de NB03 y NB04 están en las secciones~\ref{sec:res-nb03} y~\ref{sec:res-nb04}.
+La comparación es descriptiva. Resume quién tiene el menor error y con qué frecuencia, no si la diferencia es significativa. Las pruebas de NB03, NB04 y NB05 están en las secciones~\ref{sec:res-nb03}, \ref{sec:res-nb04} y~\ref{sec:res-nb05}.
 
 \subsection{Lectura de los resultados}
 
@@ -1794,7 +1996,9 @@ La comparación es descriptiva. Resume quién tiene el menor error y con qué fr
 
 \paragraph{Con poca historia, los modelos globales pasan al frente.} En el Protocolo B, LightGBM tiene el mejor rango con 8, 12, 20 y 40 trimestres. Con 8, supera al ETS en las 16 tareas, y los tres modelos de NB04 tienen el menor MAE en todas menos una: los ingresos a cuatro trimestres, donde ganan el Naive y el SNaive, que en ese horizonte hacen el mismo pronóstico. Con toda la historia, el ETS recupera el primer lugar.
 
-\paragraph{El costo de cómputo difiere en órdenes de magnitud.} Los bloques de LightGBM suman 978 minutos y los del ETS 12,5. El 98\,\% del tiempo de LightGBM corresponde al Protocolo B, que lo vuelve a ajustar para cada empresa excluida. Los tiempos no se midieron en las mismas condiciones, porque NB04 evaluó ocho bloques a la vez y NB03 uno, así que solo indican el orden de magnitud. Entre los nueve modelos con tiempo medido, el Theta y el ETS son los únicos que ningún otro supera a la vez en tiempo y en rango (Figura~\ref{fig:comparaciones-acumuladas}).
+\paragraph{La LSTM queda en la segunda mitad de la clasificación.} Con la historia completa su rango medio por MAE es 10,13, el décimo de catorce, entre el Naive y el SARIMAX univariado. En el Protocolo B queda décima con 8, 12 y 40 trimestres y con toda la historia, y octava con 20. Allí la comparación tiene una advertencia: la LSTM aprendió de 54 empresas y LightGBM, Ridge y ElasticNet, de 59, porque NB05 oculta seis empresas a la vez (Sección~\ref{sec:met-nb05}). En LightGBM esa diferencia pesa poco: si se lo reemplaza por el entrenado también con 54 empresas, la LSTM conserva su puesto en las cinco historias. La Tabla~\ref{tab:grupos-nb05} compara a los dos en igualdad de condiciones. No se midió cuánto mejoraría la LSTM con 59, y Ridge y ElasticNet no se evaluaron con grupos.
+
+\paragraph{El costo de cómputo difiere en órdenes de magnitud.} Los bloques de LightGBM suman 978 minutos y los del ETS 12,5. El 98\,\% del tiempo de LightGBM corresponde al Protocolo B, que lo vuelve a ajustar para cada empresa excluida. Los tiempos no se midieron en las mismas condiciones, porque NB04 evaluó ocho bloques a la vez y NB03 uno, así que solo indican el orden de magnitud. El tiempo de la LSTM figura como no comparable, porque usó una GPU y menos rondas de entrenamiento; la Sección~\ref{sec:costo-nb05} explica sus tiempos. Entre los nueve modelos con tiempo medido, el Theta y el ETS son los únicos que ningún otro supera a la vez en tiempo y en rango (Figura~\ref{fig:comparaciones-acumuladas}).
 
 \subsection{Selección final en NB08}
 
@@ -1804,7 +2008,7 @@ En NB08 se compararán los modelos de NB02 a NB07 sobre observaciones comunes, p
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{clasificacion_modelos.pdf}
-\caption{Clasificación descriptiva de los modelos de NB02 a NB04. El ARIMA congelado y el SARIMAX univariado usan su repetición corregida; los demás modelos conservan sus resultados originales.}
+\caption{Clasificación descriptiva de los modelos de NB02 a NB05. En el Protocolo B, la LSTM aprendió de 54 empresas y los modelos de NB04, de 59. El ARIMA congelado y el SARIMAX univariado usan su repetición corregida; los demás modelos conservan sus resultados originales.}
 \label{fig:clasificacion-acumulada}
 \end{figure}
 
@@ -1812,7 +2016,7 @@ En NB08 se compararán los modelos de NB02 a NB07 sobre observaciones comunes, p
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth,height=0.92\textheight,keepaspectratio]{comparaciones_modelos.pdf}
-\caption{Comparación por pares de los modelos de NB02 a NB04. Diseño inspirado en \href{https://huggingface.co/spaces/TabArena/leaderboard}{TabArena}.}
+\caption{Comparación por pares de los modelos de NB02 a NB05. Diseño inspirado en \href{https://huggingface.co/spaces/TabArena/leaderboard}{TabArena}.}
 \label{fig:comparaciones-acumuladas}
 \end{figure}
 
