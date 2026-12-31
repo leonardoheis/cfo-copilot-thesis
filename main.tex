@@ -765,6 +765,17 @@ La transformación de cada variable objetivo (Sección~\ref{sec:fe}) se pone a p
 
 \paragraph{Regla de decisión.} Se fijó antes de ejecutar el notebook. Una candidata \emph{supera a la base} en una empresa si tiene a la vez menor dependencia del nivel y menor estadístico de Jarque--Bera. Cada variable conserva su transformación salvo que alguna candidata supere a la base en más de la mitad de las empresas. Exigir los dos criterios evita llamar mejora a lo que es un compromiso: una transformación mejor en un criterio y peor en el otro. La decisión se repite con Anderson--Darling, y un desacuerdo entre ambas se registra en lugar de resolverse ajustando la regla.
 
+\subsection{Similitud entre empresas (NB01c)}
+\label{sec:met-nb01c}
+
+NB01c describe si las empresas se parecen, para entender mejor los datos con los que aprende un modelo global. No ajusta ningún modelo de pronóstico. Usa los cambios interanuales de 2010-Q1 a 2025-Q4 (64 trimestres) de las 57 empresas con la serie completa, 56 en el EBITDA, cada una estandarizada. Responde tres preguntas, con reglas fijadas antes de ver los resultados.
+
+\paragraph{¿Se mueven al mismo tiempo?} El análisis de componentes principales (PCA) \parencite{jolliffe2016principal} encuentra el movimiento que más comparten las empresas y qué parte de los cambios explica. Como incluso empresas sin relación darían algún valor, se repite el cálculo en 1\,000 tablas en las que cada empresa se desplaza en el tiempo un número aleatorio de trimestres. El movimiento es real si explica más que en el 95\,\% de esas tablas.
+
+\paragraph{¿Se debe solo a unos pocos trimestres extremos?} Se repite la prueba de dos maneras: con un PCA robusto \parencite{candes2011robust}, que separa los shocks propios de cada empresa, y sin 2020 ni 2021, porque un shock común a todas no se separa con ese método.
+
+\paragraph{¿Se comportan parecido, aunque sea en momentos distintos?} Cada serie se resume en 21 de los 22 atributos de catch22 \parencite{lubba2019catch22}; el restante no puede calcularse con 64 trimestres. Las empresas de un sector se parecen si su coeficiente de silueta \parencite{rousseeuw1987silhouettes} supera al del 95\,\% de 1\,000 agrupaciones al azar. Los mapas de PCA, t-SNE \parencite{vandermaaten2008tsne} y UMAP \parencite{mcinnes2018umap} solo ilustran: no deciden nada.
+
 \subsection{Herramientas de soporte}
 
 El perfil automático del dataset y la comparación entre los períodos anteriores y posteriores a 2020 se generan con \textit{ydata-profiling}. Los gráficos se producen con matplotlib y seaborn, y todos los resultados se registran en Weights~\&~Biases.
@@ -903,7 +914,7 @@ La tasa de aprendizaje y el tamaño son los dos valores que más influyen en una
 \chapter{Experimentos y resultados}
 \label{cap:resultados}
 
-Este capítulo presenta los resultados de cada Jupyter notebook en el orden de ejecución. Por ahora cubre NB00 y NB01, ejecutados el 30 de octubre de 2026 sobre el conjunto de datos corregido (Sección~\ref{sec:problemas-scraper}), NB02, ejecutado el 17 de noviembre, y NB03, ejecutado el 8 de diciembre, con una repetición selectiva de los dos controles el 10 y el 12 de diciembre, NB04, cuya corrida completa terminó el 21 de diciembre, y NB05, terminada el 29 de diciembre. Se analizan las cuatro variables del plan de trabajo: ingresos (\texttt{revenue\_usd\_m}), resultado operativo (\texttt{operating\_income\_usd\_m}), EBITDA (\texttt{ebitda\_usd\_m}) y flujo de caja libre (\texttt{free\_cash\_flow\_usd\_m}), todas en millones de USD por trimestre. Las figuras muestran los ingresos, que son la variable principal. Las tablas comparan las cuatro.
+Este capítulo presenta los resultados de cada Jupyter notebook en el orden de ejecución. Por ahora cubre NB00 y NB01, ejecutados el 30 de octubre de 2026 sobre el conjunto de datos corregido (Sección~\ref{sec:problemas-scraper}), NB02, ejecutado el 17 de noviembre, y NB03, ejecutado el 8 de diciembre, con una repetición selectiva de los dos controles el 10 y el 12 de diciembre, NB04, cuya corrida completa terminó el 21 de diciembre, y NB05, terminada el 29 de diciembre. El análisis complementario NB01c se ejecutó el 30 de diciembre y se presenta junto al análisis exploratorio. Se analizan las cuatro variables del plan de trabajo: ingresos (\texttt{revenue\_usd\_m}), resultado operativo (\texttt{operating\_income\_usd\_m}), EBITDA (\texttt{ebitda\_usd\_m}) y flujo de caja libre (\texttt{free\_cash\_flow\_usd\_m}), todas en millones de USD por trimestre. Las figuras muestran los ingresos, que son la variable principal. Las tablas comparan las cuatro.
 
 \section{NB00: consolidación del dataset}
 \label{sec:res-nb00}
@@ -1329,6 +1340,57 @@ En el resultado operativo (Figura~\ref{fig:transformaciones}b), el seno hiperbó
 Ninguna transformación vuelve normal el residuo: la prueba de Jarque--Bera rechaza la normalidad al 5\,\% en todas las empresas, en las cuatro variables. La curtosis en exceso mediana es de alrededor de 7 en los ingresos y el flujo de caja libre, y de 10 a 12 en el resultado operativo y el EBITDA. Las colas pesadas sobreviven a todas las transformaciones, de modo que provienen de eventos (fusiones, la pandemia, deterioros) y no de la escala de las empresas. Esto confirma la necesidad de pérdidas robustas que ya mostraba la variable objetivo (Tabla~\ref{tab:objetivo}).
 
 Por sector aparecen excepciones. En los ingresos, Box--Cox con el $\lambda$ de cada empresa es mucho menos dependiente del tamaño en Utilities (0,16 frente a 0,52 del logaritmo), Energy (0,12 frente a 0,28) y Technology (0,14 frente a 0,25). En el flujo de caja libre, el escalado por ingresos es muy superior en Communication Services (0,17 frente a 0,66--0,77 de las demás candidatas). Utilities sigue dependiendo del tamaño en el resultado operativo y el EBITDA con cualquier transformación (0,51--0,65); en el flujo de caja libre, solo el escalado por ingresos reduce esa dependencia (0,33, frente a 0,47--0,67). Estos sectores son candidatos a una verificación por sector de las variantes del objetivo en la etapa de modelado (NB04 y NB08), pero no justifican cambiar la transformación por defecto.
+
+\section{NB01c: similitud entre empresas}
+\label{sec:res-nb01c}
+
+\begin{table}[H]
+\centering
+\caption{Parte de los cambios interanuales que explica el movimiento compartido y, entre paréntesis, el límite que daría el azar, en porcentaje. Última columna: silueta de los sectores y su límite. Un valor supera la prueba si es mayor que su límite.}
+\label{tab:similitud}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Movimiento compartido (\%)} & \\
+\cmidrule(lr){2-4}
+Variable & Todos los trimestres & Sin shocks propios & Sin 2020 ni 2021 & Silueta \\
+\midrule
+Ingresos            & 23,7 (12,8) & 37,5 (20,2) & 23,5 (16,5) & $-0{,}13$ ($-0{,}10$) \\
+Resultado operativo & 12,4 (9,0)  & 27,7 (19,6) & 9,72 (9,71) & $-0{,}15$ ($-0{,}11$) \\
+EBITDA              & 12,6 (9,1)  & 29,1 (20,2) & 10,1 (9,8)  & $-0{,}15$ ($-0{,}11$) \\
+Flujo de caja libre & 13,1 (8,3)  & 24,0 (14,0) & 11,4 (8,8)  & $-0{,}15$ ($-0{,}10$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.95\linewidth]{similitud_mapa_ingresos.png}
+\caption{Cambio interanual de los ingresos de cada empresa, por sector. Rojo: por debajo del promedio de la empresa; azul: por encima. Una franja vertical es un momento que comparten muchas empresas; una horizontal, la historia propia de una.}
+\label{fig:similitud-mapa}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.7\linewidth]{similitud_movimiento_ingresos.png}
+\caption{Parte de los cambios de los ingresos que explica cada componente (barras) y límite del azar (línea roja). La primera barra es el movimiento compartido.}
+\label{fig:similitud-movimiento}
+\end{figure}
+
+\textbf{Resultado.} Las empresas reaccionan en los mismos momentos, pero las de un mismo sector no se comportan de forma más parecida que un grupo al azar (Tabla~\ref{tab:similitud}).
+
+\paragraph{El movimiento compartido es claro en los ingresos y débil en las demás variables.} En los ingresos explica casi un cuarto de los cambios, con o sin 2020 y 2021 (Figuras~\ref{fig:similitud-mapa} y~\ref{fig:similitud-movimiento}). En las otras tres variables explica entre un 12 y un 13\,\%. El del flujo de caja libre no depende de la pandemia, aunque 31 empresas se mueven en un sentido y 26 en el contrario. El del EBITDA supera el límite por poco sin esos dos años. El del resultado operativo no es concluyente: lo supera por menos de 0,01 puntos porcentuales, y al repetir la prueba después de la corrida con 20\,000 tablas en lugar de 1\,000 el límite sube a 9,79\,\% y deja de superarlo. Las otras tres variables la superan también en esa repetición.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{similitud_sectores_ingresos.png}
+\caption{Mapas de las empresas según el comportamiento de sus ingresos, con tres métodos. Cerca significa parecido; cada color y símbolo es un sector. Los colores no forman grupos. La distancia entre grupos alejados no es interpretable en t-SNE ni en UMAP.}
+\label{fig:similitud-sectores}
+\end{figure}
+
+\paragraph{El sector no agrupa comportamientos.} La silueta queda por debajo de su límite en las cuatro variables, y los mapas no muestran grupos por sector (Figura~\ref{fig:similitud-sectores}). Es coherente con NB04 (Sección~\ref{sec:res-nb04}), donde un modelo por sector pronostica peor que uno para todas las empresas. La ventaja del modelo global no parece venir, entonces, del parecido dentro del sector. Puede venir de los momentos compartidos o de disponer de muchas más filas; un modelo global no necesita que las series se parezcan para pronosticar bien \parencite{monteromanso2021global}.
+
+\paragraph{Límites.} El análisis es descriptivo: no prueba que la similitud cause mejores pronósticos. Solo compara los sectores, de modo que empresas de sectores distintos pueden parecerse. Tampoco contradice que las variables macroeconómicas no mejoren el pronóstico: que las empresas se muevan juntas no implica que los datos macroeconómicos del trimestre anterior lo anticipen.
 
 \section{Decisiones para la etapa de modelado}
 \label{sec:decisiones}
